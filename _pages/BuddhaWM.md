@@ -7,7 +7,8 @@ title: "Buddha WM: From Platonic Essence to Dependent Origination in World-Actio
 authors: "Taekhyun Park<sup>1</sup> and Hyerim Bae<sup>2†</sup>"
 affiliations: "<sup>1</sup>Department of Data Science, Pusan National University, Busan, South Korea, <br><sup>2</sup>Department of Industrial Engineering, Pusan National University, Busan, South Korea<br><sup>†</sup>Corresponding author"
 # paper: https://arxiv.org/abs/XXXX.XXXXX
-# code: https://github.com/Thrillcrazyer/BuddhaWM
+code: https://github.com/Thrillcrazyer/BuddhaWM
+huggingface: https://huggingface.co/collections/Thrillcrazyer/buddhawm
 ---
 
 <link rel="stylesheet" href="{{ '/assets/css/buddhawm.css' | relative_url }}">
