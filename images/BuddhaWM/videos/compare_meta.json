@@ -1,0 +1,298 @@
+[
+ {
+  "file": "compare_pusht_0.mp4",
+  "poster": "compare_pusht_0.jpg",
+  "task": "pusht",
+  "episode_index": 48,
+  "episode_id": 17939,
+  "result": {
+   "buddha": {
+    "success": true,
+    "steps": 33
+   },
+   "lewam_plan": {
+    "success": false,
+    "steps": 50
+   },
+   "lewam_policy": {
+    "success": false,
+    "steps": 50
+   },
+   "lewm": {
+    "success": false,
+    "steps": 50
+   }
+  },
+  "display": "PushT"
+ },
+ {
+  "file": "compare_pusht_1.mp4",
+  "poster": "compare_pusht_1.jpg",
+  "task": "pusht",
+  "episode_index": 47,
+  "episode_id": 17264,
+  "result": {
+   "buddha": {
+    "success": true,
+    "steps": 19
+   },
+   "lewam_plan": {
+    "success": true,
+    "steps": 41
+   },
+   "lewam_policy": {
+    "success": false,
+    "steps": 50
+   },
+   "lewm": {
+    "success": false,
+    "steps": 50
+   }
+  },
+  "display": "PushT"
+ },
+ {
+  "file": "compare_tworoom_0.mp4",
+  "poster": "compare_tworoom_0.jpg",
+  "task": "tworoom",
+  "episode_index": 25,
+  "episode_id": 5542,
+  "result": {
+   "buddha": {
+    "success": true,
+    "steps": 84
+   },
+   "lewam_plan": {
+    "success": false,
+    "steps": 150
+   },
+   "lewam_policy": {
+    "success": false,
+    "steps": 150
+   },
+   "lewm": {
+    "success": false,
+    "steps": 150
+   }
+  },
+  "display": "TwoRoom 100/150"
+ },
+ {
+  "file": "compare_tworoom_1.mp4",
+  "poster": "compare_tworoom_1.jpg",
+  "task": "tworoom",
+  "episode_index": 42,
+  "episode_id": 8357,
+  "result": {
+   "buddha": {
+    "success": true,
+    "steps": 87
+   },
+   "lewam_plan": {
+    "success": false,
+    "steps": 150
+   },
+   "lewam_policy": {
+    "success": false,
+    "steps": 150
+   },
+   "lewm": {
+    "success": false,
+    "steps": 150
+   }
+  },
+  "display": "TwoRoom 100/150"
+ },
+ {
+  "file": "compare_cube_0.mp4",
+  "poster": "compare_cube_0.jpg",
+  "task": "cube",
+  "episode_index": 6,
+  "episode_id": 1281,
+  "result": {
+   "buddha": {
+    "success": true,
+    "steps": 25
+   },
+   "lewam_plan": {
+    "success": false,
+    "steps": 50
+   },
+   "lewam_policy": {
+    "success": false,
+    "steps": 50
+   },
+   "lewm": {
+    "success": false,
+    "steps": 50
+   }
+  },
+  "display": "OGBench Cube"
+ },
+ {
+  "file": "compare_cube_1.mp4",
+  "poster": "compare_cube_1.jpg",
+  "task": "cube",
+  "episode_index": 17,
+  "episode_id": 4434,
+  "result": {
+   "buddha": {
+    "success": true,
+    "steps": 25
+   },
+   "lewam_plan": {
+    "success": false,
+    "steps": 50
+   },
+   "lewam_policy": {
+    "success": false,
+    "steps": 50
+   },
+   "lewm": {
+    "success": false,
+    "steps": 50
+   }
+  },
+  "display": "OGBench Cube"
+ },
+ {
+  "file": "compare_puzzle_0.mp4",
+  "poster": "compare_puzzle_0.jpg",
+  "task": "puzzle",
+  "episode_index": 14,
+  "episode_id": 4033,
+  "result": {
+   "buddha": {
+    "success": true,
+    "steps": 14
+   },
+   "lewam_plan": {
+    "success": false,
+    "steps": 50
+   },
+   "lewam_policy": {
+    "success": false,
+    "steps": 50
+   }
+  },
+  "display": "Puzzle 3x3"
+ },
+ {
+  "file": "compare_puzzle_1.mp4",
+  "poster": "compare_puzzle_1.jpg",
+  "task": "puzzle",
+  "episode_index": 42,
+  "episode_id": 8417,
+  "result": {
+   "buddha": {
+    "success": true,
+    "steps": 16
+   },
+   "lewam_plan": {
+    "success": false,
+    "steps": 50
+   },
+   "lewam_policy": {
+    "success": false,
+    "steps": 50
+   }
+  },
+  "display": "Puzzle 3x3"
+ },
+ {
+  "file": "compare_reacher_0.mp4",
+  "poster": "compare_reacher_0.jpg",
+  "task": "reacher",
+  "episode_index": 4,
+  "episode_id": 921,
+  "result": {
+   "buddha": {
+    "success": true,
+    "steps": 17
+   },
+   "lewam_plan": {
+    "success": true,
+    "steps": 15
+   },
+   "lewam_policy": {
+    "success": false,
+    "steps": 50
+   },
+   "lewm": {
+    "success": false,
+    "steps": 50
+   }
+  },
+  "display": "Reacher"
+ },
+ {
+  "file": "compare_reacher_1.mp4",
+  "poster": "compare_reacher_1.jpg",
+  "task": "reacher",
+  "episode_index": 6,
+  "episode_id": 1281,
+  "result": {
+   "buddha": {
+    "success": true,
+    "steps": 28
+   },
+   "lewam_plan": {
+    "success": false,
+    "steps": 50
+   },
+   "lewam_policy": {
+    "success": true,
+    "steps": 16
+   },
+   "lewm": {
+    "success": false,
+    "steps": 50
+   }
+  },
+  "display": "Reacher"
+ },
+ {
+  "file": "compare_drawer_0.mp4",
+  "poster": "compare_drawer_0.jpg",
+  "task": "drawer",
+  "episode_index": 12,
+  "episode_id": 363,
+  "result": {
+   "buddha": {
+    "success": true,
+    "steps": 59
+   },
+   "lewam_plan": {
+    "success": false,
+    "steps": 100
+   },
+   "lewam_policy": {
+    "success": false,
+    "steps": 100
+   }
+  },
+  "display": "DrawerCleanup"
+ },
+ {
+  "file": "compare_drawer_1.mp4",
+  "poster": "compare_drawer_1.jpg",
+  "task": "drawer",
+  "episode_index": 2,
+  "episode_id": 88,
+  "result": {
+   "buddha": {
+    "success": true,
+    "steps": 48
+   },
+   "lewam_plan": {
+    "success": false,
+    "steps": 100
+   },
+   "lewam_policy": {
+    "success": false,
+    "steps": 100
+   }
+  },
+  "display": "DrawerCleanup"
+ }
+]
