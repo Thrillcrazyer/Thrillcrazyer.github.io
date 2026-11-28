@@ -52,11 +52,10 @@ Visual world models largely rest on a <em>Platonic</em> premise: a world state e
 
 <div class="bwm-duo">
   <div class="bwm-duo-card plato">
-    <div class="bwm-duo-head"><span class="kicker">Platonic world model</span><h5>State first, action later</h5></div>
+    <div class="bwm-duo-head"><span class="kicker">Platonic WM</span><h5>State first, action later</h5></div>
     <canvas class="bwm-scene" data-mode="0" aria-label="Animation: shadows on a cave wall are encoded into one fixed latent, then CEM rollouts search toward the goal"></canvas>
     <p>Pixels are shadows of an ideal state (<span class="skt">svabhāva</span>). The encoder recovers one fixed latent, and CEM searches over forward rollouts whose errors compound step by step.</p>
   </div>
-  <div class="bwm-duo-vs" aria-hidden="true">vs</div>
   <div class="bwm-duo-card buddha">
     <div class="bwm-duo-head"><span class="kicker">Buddha WM</span><h5>States and actions co-arise</h5></div>
     <canvas class="bwm-scene" data-mode="1" aria-label="Animation: current state and goal are pinned and every state and action in between is denoised together"></canvas>
