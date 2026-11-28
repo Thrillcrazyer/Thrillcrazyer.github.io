@@ -22,6 +22,12 @@
     const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) { fn(); io.disconnect(); } }, { threshold: th || 0.25 });
     io.observe(node);
   };
+  // charts are drawn in real pixels (viewBox = rendered width) so text stays legible on phones
+  const fitW = (svg, min, max) => Math.round(Math.max(min, Math.min(max, svg.getBoundingClientRect().width || max)));
+  const redraws = [];
+  let lastVW = innerWidth;
+  addEventListener("resize", () => { clearTimeout(redraws.t); redraws.t = setTimeout(() => { if (Math.abs(innerWidth - lastVW) < 24) return; lastVW = innerWidth; redraws.forEach((f) => f(true)); }, 200); });
+
   function makeTabs(id, items, onSelect) {
     const root = $(id); if (!root) return; root.innerHTML = "";
     const btns = items.map((it) => {
@@ -329,42 +335,51 @@
   };
   const PCOL = { "LeWM": C.lewm, "LeWAM": C.lewam, "DINO-WM": C.rose, "Buddha WM": C.buddha };
   legend("bwm-scatter-legend", Object.entries(PCOL));
+  let curEnv = "PushT";
   function drawScatter(env) {
-    const svg = $("bwm-scatter"); if (!svg) return; svg.innerHTML = "";
-    const m = { l: 46, r: 20, t: 16, b: 42 }, w = 520 - m.l - m.r, h = 330 - m.t - m.b;
+    const svg = $("bwm-scatter"); if (!svg) return; svg.innerHTML = ""; curEnv = env;
+    const VW = fitW(svg, 280, 560), VH = VW < 420 ? 290 : 330; svg.setAttribute("viewBox", `0 0 ${VW} ${VH}`);
+    const m = { l: 46, r: 20, t: 16, b: 42 }, w = VW - m.l - m.r, h = VH - m.t - m.b;
     const x = (v) => m.l + (v / 110) * w, y = (v) => m.t + h - (v / 100) * h;
     for (let v = 0; v <= 100; v += 25) { el("line", { x1: m.l, x2: m.l + w, y1: y(v), y2: y(v), class: "gridl" }, svg); el("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" }, svg).textContent = v; }
     for (let v = 0; v <= 100; v += 20) el("text", { x: x(v), y: m.t + h + 18, "text-anchor": "middle" }, svg).textContent = v;
     el("line", { x1: m.l, x2: m.l + w, y1: m.t + h, y2: m.t + h, class: "axis" }, svg);
-    el("text", { x: m.l + w / 2, y: 326, "text-anchor": "middle" }, svg).textContent = "Effective rank (lower = more compact) →";
+    el("text", { x: m.l + w / 2, y: VH - 4, "text-anchor": "middle" }, svg).textContent = VW < 420 ? "Effective rank →" : "Effective rank (lower = more compact) →";
     el("text", { x: 12, y: m.t + h / 2, "text-anchor": "middle", transform: `rotate(-90 12 ${m.t + h / 2})` }, svg).textContent = "Zero-hint success (%)";
     for (const [n, r, r2, sr] of PARADOX[env]) {
       const g = el("g", {}, svg), isB = n === "Buddha WM", cx = x(r), cy = y(sr);
       if (isB) { const halo = el("circle", { cx, cy, r: 16, fill: C.buddha, opacity: 0.18 }, g); if (!reduce) el("animate", { attributeName: "r", values: "11;21;11", dur: "2.4s", repeatCount: "indefinite" }, halo); }
       el("circle", { cx, cy, r: isB ? 8 : 6.5, fill: PCOL[n], stroke: "#fff", "stroke-width": 2 }, g);
-      const right = r > 85, lab = el("text", { x: cx + (right ? -12 : 12), y: cy + 4, "text-anchor": right ? "end" : "start" }, g);
+      const right = r > 85 || (VW < 420 && r > 60), lab = el("text", { x: cx + (right ? -12 : 12), y: cy + 4, "text-anchor": right ? "end" : "start" }, g);
       lab.textContent = n; lab.style.fill = C.ink; lab.style.fontWeight = isB ? 800 : 500;
       el("circle", { cx, cy, r: 18, fill: "transparent" }, g);
       hover(g, `<b>${n}</b> · ${env}<br>Effective rank ${r}<br>Linear-probe R² ${r2.toFixed(3)}<br>Zero-hint SR ${sr}%`);
     }
   }
   makeTabs("bwm-env-tabs", Object.keys(PARADOX).map((k) => ({ label: k, k })), (it) => drawScatter(it.k));
+  redraws.push(() => drawScatter(curEnv));
 
   /* ---------------- P2: same weights ---------------- */
   (function () {
     const svg = $("bwm-same"); if (!svg) return;
+    let shown = reduce;
+    const draw = () => {
+    svg.innerHTML = "";
+    const VW = fitW(svg, 280, 560), narrow = VW < 420; svg.setAttribute("viewBox", `0 0 ${VW} 294`);
     const D = [["Forward CEM, replan 5", 16, "f"], ["Forward CEM, replan 25", 52, "f"], ["Gradient noise steering", 58, "f"], ["Inpaint 1-shot, 1 sample", 78, "b"], ["Inpaint 1-shot, mean of 8", 88, "b"], ["Inpaint, replan 5", 92, "b"], ["Verify (zero-hint)", 96, "v"], ["Verify + dynslot", 98, "v"]];
-    const m = { l: 172, r: 44, t: 6 }, w = 520 - m.l - m.r, bh = 26, gap = 10;
+    const m = { l: narrow ? 150 : 172, r: 40, t: 6 }, w = VW - m.l - m.r, bh = 26, gap = 10;
     D.forEach(([n, v, k], i) => {
       const yy = m.t + i * (bh + gap), g = el("g", {}, svg);
-      el("text", { x: m.l - 10, y: yy + bh / 2 + 4, "text-anchor": "end" }, g).textContent = n;
+      const lt = el("text", { x: m.l - 8, y: yy + bh / 2 + 4, "text-anchor": "end" }, g); lt.textContent = n; if (narrow) lt.style.fontSize = "11px";
       el("rect", { x: m.l, y: yy, width: w, height: bh, rx: 4, fill: C.line, opacity: 0.45 }, g);
-      const bar = el("rect", { x: m.l, y: yy, width: reduce ? (w * v) / 100 : 0, height: bh, rx: 4, fill: k === "f" ? "#a3a9bd" : k === "v" ? C.buddha : C.world, opacity: k === "b" ? 0.75 : 1 }, g);
+      const bar = el("rect", { x: m.l, y: yy, width: shown ? (w * v) / 100 : 0, height: bh, rx: 4, fill: k === "f" ? "#a3a9bd" : k === "v" ? C.buddha : C.world, opacity: k === "b" ? 0.75 : 1 }, g);
       bar.dataset.w = (w * v) / 100;
       const t = el("text", { x: m.l + (w * v) / 100 + 6, y: yy + bh / 2 + 4 }, g); t.textContent = v + "%"; t.style.fill = C.ink; t.style.fontWeight = 700;
       hover(g, `<b>${n}</b><br>${v}% success · same frozen weights`);
     });
-    onVisible(svg, () => svg.querySelectorAll("rect[data-w]").forEach((r, i) => { r.style.transition = `width 1s ${i * 80}ms cubic-bezier(.2,.7,.2,1)`; r.setAttribute("width", r.dataset.w); }));
+    };
+    draw(); redraws.push(draw);
+    onVisible(svg, () => { shown = true; svg.querySelectorAll("rect[data-w]").forEach((r, i) => { r.style.transition = `width 1s ${i * 80}ms cubic-bezier(.2,.7,.2,1)`; r.setAttribute("width", r.dataset.w); }); });
   })();
 
   /* ---------------- 4-mode masking demo ---------------- */
@@ -401,7 +416,8 @@
     const ctx = cv.getContext("2d"), Wd = 760, Hd = 524, acts = [0.9, 0.35, 1.1, 0.6], sub = "₀₁₂₃₄";
     function draw(t) {
       ctx.clearRect(0, 0, Wd, Hd);
-      const cx = Wd / 2, cy = Hd * 0.86, R = Hd * 0.7, omega = 0.28, mag = (slider.value / 100) * 0.42;
+      const kR = Math.min(2.2, Math.max(1, 520 / (cv.clientWidth || 520)));
+      const cx = Wd / 2, cy = Hd * (kR > 1.3 ? 0.78 : 0.86), R = Hd * (kR > 1.3 ? 0.58 : 0.7), omega = 0.28, mag = (slider.value / 100) * 0.42;
       const wob = reduce ? 0 : 0.06 * Math.sin(t * 0.0012);
       const d = (i) => acts[i] * mag * (1 + wob * (i % 2 ? 1 : -1));
       ctx.lineWidth = 3; ctx.strokeStyle = "rgba(29,33,54,.18)"; ctx.beginPath(); ctx.arc(cx, cy, R, Math.PI * 1.02, Math.PI * 2 - 0.02); ctx.stroke();
@@ -421,12 +437,15 @@
         const g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.2); g.addColorStop(0, isW ? "rgba(47,79,179,.25)" : "rgba(217,119,6,.25)"); g.addColorStop(1, "rgba(255,255,255,0)");
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 2.2, 0, 7); ctx.fill();
         ctx.fillStyle = isW ? "#eaf0ff" : "#fff4e0"; ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = col; ctx.font = `italic 700 ${isW ? 24 : 20}px "Inter Tight", Inter, sans-serif`; ctx.textAlign = "center";
+        const k = Math.min(2.2, Math.max(1, 520 / (cv.clientWidth || 520)));
+        ctx.fillStyle = col; ctx.font = `italic 700 ${Math.round((isW ? 24 : 20) * k)}px "Inter Tight", Inter, sans-serif`; ctx.textAlign = "center";
         const o = isW ? 38 : 34; ctx.fillText(p.k + sub[p.i], cx + (R + o) * Math.cos(p.th), cy - (R + o) * Math.sin(p.th) + 8);
       }
       ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, 7); ctx.fill();
-      ctx.font = '15px "JetBrains Mono", monospace'; ctx.textAlign = "center"; ctx.fillStyle = C.ink2;
-      ctx.fillText("grey: fixed step ω     orange: extra turn Δθₜ from the action", cx, Hd - 6);
+      const kk = Math.min(2.2, Math.max(1, 520 / (cv.clientWidth || 520)));
+      ctx.font = `${Math.round(15 * kk)}px "JetBrains Mono", monospace`; ctx.textAlign = "center"; ctx.fillStyle = C.ink2;
+      if (kk > 1.3) { ctx.fillText("grey: fixed step ω", cx, Hd - 10 - 17 * kk); ctx.fillText("orange: extra turn from the action", cx, Hd - 8); }
+      else ctx.fillText("grey: fixed step ω     orange: extra turn Δθₜ from the action", cx, Hd - 6);
       if (!reduce) requestAnimationFrame(draw);
     }
     slider.addEventListener("input", () => { if (reduce) draw(0); });
@@ -481,7 +500,11 @@
     legend("bwm-bar-legend", M);
     const tb = $("bwm-res-table");
     if (tb) tb.innerHTML = R.map(([n, o, vals]) => { const mx = Math.max(...vals.map((v) => v[0])); return `<tr><td>${n} <small>${o}</small></td>` + vals.map(([s, t]) => `<td class="${s === mx ? "best" : ""}">${s.toFixed(1)}<small>${t === "†" ? "†" : "(" + t + ")"}</small></td>`).join("") + "</tr>"; }).join("");
-    const m = { l: 130, r: 56, t: 10 }, w = 900 - m.l - m.r, gh = 74, bh = 14, gap = 2, x = (v) => m.l + (v / 100) * w;
+    let shown = reduce;
+    const draw = () => {
+    svg.innerHTML = "";
+    const VW = fitW(svg, 300, 900), narrow = VW < 520; svg.setAttribute("viewBox", `0 0 ${VW} 540`);
+    const m = { l: narrow ? 100 : 130, r: 52, t: 10 }, w = VW - m.l - m.r, gh = 74, bh = 14, gap = 2, x = (v) => m.l + (v / 100) * w;
     for (let v = 0; v <= 100; v += 25) { el("line", { x1: x(v), x2: x(v), y1: m.t, y2: m.t + R.length * gh - 10, class: "gridl" }, svg); el("text", { x: x(v), y: m.t + R.length * gh + 8, "text-anchor": "middle" }, svg).textContent = v + "%"; }
     R.forEach(([n, o, vals], i) => {
       const y0 = m.t + i * gh;
@@ -489,22 +512,26 @@
       el("text", { x: m.l - 12, y: y0 + 44, "text-anchor": "end" }, svg).textContent = o;
       vals.forEach(([s, t], j) => {
         const g = el("g", {}, svg), yy = y0 + j * (bh + gap), wd = Math.max(2, x(s) - m.l);
-        const r = el("rect", { x: m.l, y: yy, width: reduce ? wd : 0, height: bh, rx: 4, fill: M[j][1] }, g); r.dataset.w = wd;
+        const r = el("rect", { x: m.l, y: yy, width: shown ? wd : 0, height: bh, rx: 4, fill: M[j][1] }, g); r.dataset.w = wd;
         if (j === 3) { const lt = el("text", { x: x(s) + 6, y: yy + bh - 2 }, g); lt.textContent = s.toFixed(1) + "%"; lt.style.fill = C.ink; lt.style.fontWeight = 800; }
         el("rect", { x: m.l, y: yy - 1, width: w, height: bh + 2, fill: "transparent" }, g);
         hover(g, `<b>${M[j][0]}</b><br>${n} ${o}: ${s.toFixed(1)}%${t === "†" ? "<br>10-seed score from the LeWAM paper" : "<br>" + t + " per 50 episodes"}`);
       });
     });
-    onVisible(svg, () => svg.querySelectorAll("rect[data-w]").forEach((r, i) => { r.style.transition = `width .9s ${i * 25}ms cubic-bezier(.2,.7,.2,1)`; r.setAttribute("width", r.dataset.w); }), 0.15);
+    };
+    draw(); redraws.push(draw);
+    onVisible(svg, () => { shown = true; svg.querySelectorAll("rect[data-w]").forEach((r, i) => { r.style.transition = `width .9s ${i * 25}ms cubic-bezier(.2,.7,.2,1)`; r.setAttribute("width", r.dataset.w); }); }, 0.15);
   })();
 
   /* ---------------- OOD horizon lines ---------------- */
   (function () {
     const S = [["LeWM (CEM)", C.lewm], ["LeWAM Policy", C.rose], ["LeWAM Plan (BPTT)", C.lewam], ["Buddha WM", C.buddha]];
     legend("bwm-ood-legend", S);
-    function line(id, xs, xl, series) {
+    function line(id, xs, xl, series, instant) {
       const svg = $(id); if (!svg) return;
-      const m = { l: 42, r: 104, t: 14, b: 36 }, w = 520 - m.l - m.r, h = 320 - m.t - m.b;
+      svg.innerHTML = "";
+      const VW = fitW(svg, 280, 560), narrow = VW < 420; svg.setAttribute("viewBox", `0 0 ${VW} 320`);
+      const m = { l: 40, r: narrow ? 84 : 100, t: 14, b: 36 }, w = VW - m.l - m.r, h = 320 - m.t - m.b;
       const x = (v) => m.l + ((v - xs[0]) / (xs[xs.length - 1] - xs[0])) * w, y = (v) => m.t + h - (v / 100) * h;
       for (let v = 0; v <= 100; v += 25) { el("line", { x1: m.l, x2: m.l + w, y1: y(v), y2: y(v), class: "gridl" }, svg); el("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" }, svg).textContent = v; }
       xs.forEach((v, i) => (el("text", { x: x(v), y: m.t + h + 18, "text-anchor": "middle" }, svg).textContent = xl[i]));
@@ -513,16 +540,19 @@
       series.forEach((ys, si) => {
         const col = S[si][1], isB = si === 3;
         const p = el("path", { d: ys.map((v, i) => (i ? "L" : "M") + x(xs[i]) + " " + y(v)).join(" "), fill: "none", stroke: col, "stroke-width": isB ? 3 : 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
-        if (!reduce) { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; p.style.transition = "stroke-dashoffset 1.6s cubic-bezier(.2,.7,.2,1)"; p.dataset.anim = 1; }
+        if (!reduce && !instant) { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; p.style.transition = "stroke-dashoffset 1.6s cubic-bezier(.2,.7,.2,1)"; p.dataset.anim = 1; }
         ys.forEach((v, i) => { const g = el("g", {}, svg); el("circle", { cx: x(xs[i]), cy: y(v), r: isB ? 5 : 4, fill: col, stroke: "#fff", "stroke-width": 2 }, g); el("circle", { cx: x(xs[i]), cy: y(v), r: 12, fill: "transparent" }, g); hover(g, `<b>${S[si][0]}</b><br>${xl[i]} horizon: ${v}%`); });
-        ends.push({ y: y(ys[ys.length - 1]), v: ys[ys.length - 1], n: S[si][0].split(" (")[0], isB });
+        ends.push({ y: y(ys[ys.length - 1]), v: ys[ys.length - 1], n: narrow ? ["LeWM", "Policy", "Plan", "Buddha"][si] : S[si][0].split(" (")[0], isB });
       });
       ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
       ends.forEach((e) => { const t = el("text", { x: m.l + w + 8, y: e.y + 4 }, svg); t.textContent = e.v + "% " + e.n; t.style.fill = e.isB ? C.ink : C.ink2; t.style.fontWeight = e.isB ? 800 : 400; t.style.fontSize = "11px"; });
       onVisible(svg, () => svg.querySelectorAll("path[data-anim]").forEach((p) => (p.style.strokeDashoffset = 0)), 0.3);
     }
-    line("bwm-ood-pusht", [0.4, 1.0, 1.6, 2.4], ["0.4×", "1.0×", "1.6×", "2.4×"], [[82.0, 88.0, 61.3, 28.0], [90.0, 58.7, 34.7, 14.0], [96.7, 79.3, 70.0, 41.3], [96.7, 95.3, 82.0, 50.0]]);
-    line("bwm-ood-two", [1, 2, 3, 4], ["1×", "2×", "3×", "4×"], [[90.7, 52.0, 33.3, 11.3], [98.0, 92.0, 80.7, 79.3], [99.3, 98.0, 96.0, 95.3], [100.0, 100.0, 99.3, 98.0]]);
+    const drawAll = (instant) => {
+      line("bwm-ood-pusht", [0.4, 1.0, 1.6, 2.4], ["0.4×", "1.0×", "1.6×", "2.4×"], [[82.0, 88.0, 61.3, 28.0], [90.0, 58.7, 34.7, 14.0], [96.7, 79.3, 70.0, 41.3], [96.7, 95.3, 82.0, 50.0]], instant);
+      line("bwm-ood-two", [1, 2, 3, 4], ["1×", "2×", "3×", "4×"], [[90.7, 52.0, 33.3, 11.3], [98.0, 92.0, 80.7, 79.3], [99.3, 98.0, 96.0, 95.3], [100.0, 100.0, 99.3, 98.0]], instant);
+    };
+    drawAll(false); redraws.push(() => drawAll(true));
   })();
 
   /* ---------------- BibTeX copy ---------------- */

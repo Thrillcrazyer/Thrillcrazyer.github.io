@@ -232,4 +232,6 @@ Visual world models largely rest on a <em>Platonic</em> premise: a world state e
 }</pre>
 </div>
 
+<p class="bwm-fontcredit">Key sentences are set in 신라문화체 (Shilla Culture) © 경주시 Gyeongju City.</p>
+
 <script src="{{ '/assets/js/buddhawm.js' | relative_url }}" defer></script>
