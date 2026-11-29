@@ -324,40 +324,84 @@
     })(t0);
   })();
 
-  /* ---------------- P1: rank vs control scatter ---------------- */
+  /* ---------------- shared tween: move <g data-k> marks between layouts ---------------- */
+  const ease = (k) => 1 - Math.pow(1 - k, 3);
+  function tweenMarks(marks, dur) {
+    // marks: [{node, x0, y0, x1, y1}] -> translate each group
+    if (reduce || !dur) { marks.forEach((m) => m.node.setAttribute("transform", `translate(${m.x1},${m.y1})`)); return; }
+    const t0 = performance.now();
+    (function f(t) {
+      const k = ease(Math.min(1, (t - t0) / dur));
+      marks.forEach((m) => m.node.setAttribute("transform", `translate(${m.x0 + (m.x1 - m.x0) * k},${m.y0 + (m.y1 - m.y0) * k})`));
+      if (k < 1) requestAnimationFrame(f);
+    })(t0);
+  }
+  const shape = (kind, s, attrs, g) => {
+    if (kind === "s") return el("rect", Object.assign({ x: -s, y: -s, width: 2 * s, height: 2 * s, rx: 2 }, attrs), g);
+    if (kind === "t") return el("path", Object.assign({ d: `M0 ${-s * 1.25}L${s * 1.15} ${s * 0.85}L${-s * 1.15} ${s * 0.85}Z` }, attrs), g);
+    return el("circle", Object.assign({ r: s }, attrs), g);
+  };
+
+  /* ---------------- P1: rank / R² vs control scatter ---------------- */
+  // [model, eff. rank, mean linear R², zero-hint SR]  (paper Table: multi-env probing)
   const PARADOX = {
-    "PushT": [["LeWM", 92.5, 0.93, 89.3], ["LeWAM", 42.7, 0.919, 82.7], ["DINO-WM", 27.3, 0.832, 77.6], ["Buddha WM", 10.8, 0.725, 95.3]],
-    "TwoRoom": [["LeWM", 90.7, 0.987, 11.3], ["LeWAM", 25.6, 0.997, 95.3], ["DINO-WM", 8.8, 0.998, 99.4], ["Buddha WM", 9.4, 0.693, 98.0]],
     "Reacher": [["LeWM", 78.0, 0.998, 88.0], ["LeWAM", 37.2, 0.997, 88.7], ["DINO-WM", 26.5, 0.923, 76.6], ["Buddha WM", 9.8, 0.574, 99.3]],
-    "Cube": [["LeWM", 104.5, 0.974, 55.3], ["LeWAM", 47.0, 0.992, 92.7], ["DINO-WM", 34.6, 0.902, 62.7], ["Buddha WM", 9.8, 0.867, 100.0]],
+    "PushT": [["LeWM", 92.5, 0.930, 89.3], ["LeWAM", 42.7, 0.919, 82.7], ["DINO-WM", 27.3, 0.832, 77.6], ["Buddha WM", 10.8, 0.725, 95.3]],
+    "TwoRoom": [["LeWM", 90.7, 0.987, 11.3], ["LeWAM", 25.6, 0.997, 95.3], ["DINO-WM", 8.8, 0.998, 99.4], ["Buddha WM", 9.4, 0.693, 98.0]],
+    "Cube": [["LeWM", 104.5, 0.974, 55.3], ["LeWAM", 47.0, 0.991, 92.7], ["DINO-WM", 34.6, 0.902, 62.7], ["Buddha WM", 9.8, 0.867, 100.0]],
     "Puzzle 3×3": [["LeWAM", 47.5, 0.329, 62.0], ["DINO-WM", 28.9, 0.462, 30.0], ["Buddha WM", 10.0, 0.589, 96.0]],
-    "Drawer": [["LeWAM", 43.7, 0.685, 6.7], ["DINO-WM", 35.2, 0.614, 10.4], ["Buddha WM", 11.6, 0.455, 46.7]],
+    "Drawer": [["LeWAM", 43.7, 0.685, 6.7], ["Buddha WM", 11.6, 0.455, 46.7]],
+  };
+  const ENV_NOTE = {
+    "Reacher": "LeWM, LeWAM and DINO-WM decode finger and joint kinematics almost perfectly (R² 0.923–0.998). Buddha WM reaches 99.3% at rank 9.8 and R² 0.574.",
+    "PushT": "Buddha WM has the lowest rank and the lowest probe R² of the four, and the highest zero-hint success.",
+    "TwoRoom": "Long-horizon 100/150. DINO-WM's published 99.4% is the one result above Buddha WM (98.0%); LeWM drops to 11.3%.",
+    "Cube": "LeWAM decodes the effector and block at R² 0.991. Buddha WM decodes worse (0.867) at a tenth of LeWM's rank, and succeeds on every trial.",
+    "Puzzle 3×3": "LeWAM has 4.8× higher rank yet fails to linearly encode the nine buttons (R² −0.020 vs. 0.518) and trails by 34.0 pp.",
+    "Drawer": "Bimanual DrawerCleanup, 50/100. Buddha WM trails LeWAM in R² (0.455 vs. 0.685) and leads in zero-hint success.",
   };
   const PCOL = { "LeWM": C.lewm, "LeWAM": C.lewam, "DINO-WM": C.rose, "Buddha WM": C.buddha };
   legend("bwm-scatter-legend", Object.entries(PCOL));
-  let curEnv = "PushT";
-  function drawScatter(env) {
-    const svg = $("bwm-scatter"); if (!svg) return; svg.innerHTML = ""; curEnv = env;
-    const VW = fitW(svg, 280, 560), VH = VW < 420 ? 290 : 330; svg.setAttribute("viewBox", `0 0 ${VW} ${VH}`);
+  let curEnv = "Reacher", curX = "rank", lastPos = {};
+  function drawScatter(animate) {
+    const svg = $("bwm-scatter"); if (!svg) return; svg.innerHTML = "";
+    const VW = fitW(svg, 280, 560), narrow = VW < 420, VH = narrow ? 290 : 330; svg.setAttribute("viewBox", `0 0 ${VW} ${VH}`);
     const m = { l: 46, r: 20, t: 16, b: 42 }, w = VW - m.l - m.r, h = VH - m.t - m.b;
-    const x = (v) => m.l + (v / 110) * w, y = (v) => m.t + h - (v / 100) * h;
+    const isR = curX === "r2", X0 = isR ? 0.2 : 0, X1 = isR ? 1.02 : 110;
+    const x = (v) => m.l + ((v - X0) / (X1 - X0)) * w, y = (v) => m.t + h - (v / 112) * h;
     for (let v = 0; v <= 100; v += 25) { el("line", { x1: m.l, x2: m.l + w, y1: y(v), y2: y(v), class: "gridl" }, svg); el("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" }, svg).textContent = v; }
-    for (let v = 0; v <= 100; v += 20) el("text", { x: x(v), y: m.t + h + 18, "text-anchor": "middle" }, svg).textContent = v;
+    (isR ? [0.2, 0.4, 0.6, 0.8, 1.0] : [0, 20, 40, 60, 80, 100]).forEach((v) => { el("text", { x: x(v), y: m.t + h + 18, "text-anchor": "middle" }, svg).textContent = isR ? v.toFixed(1) : v; });
     el("line", { x1: m.l, x2: m.l + w, y1: m.t + h, y2: m.t + h, class: "axis" }, svg);
-    el("text", { x: m.l + w / 2, y: VH - 4, "text-anchor": "middle" }, svg).textContent = VW < 420 ? "Effective rank →" : "Effective rank (lower = more compact) →";
+    el("text", { x: m.l + w / 2, y: VH - 4, "text-anchor": "middle" }, svg).textContent = isR ? (narrow ? "Linear-probe R² →" : "Mean linear-probe R² of physical state →") : (narrow ? "Effective rank →" : "Effective rank (of 192 dims) →");
     el("text", { x: 12, y: m.t + h / 2, "text-anchor": "middle", transform: `rotate(-90 12 ${m.t + h / 2})` }, svg).textContent = "Zero-hint success (%)";
-    for (const [n, r, r2, sr] of PARADOX[env]) {
-      const g = el("g", {}, svg), isB = n === "Buddha WM", cx = x(r), cy = y(sr);
-      if (isB) { const halo = el("circle", { cx, cy, r: 16, fill: C.buddha, opacity: 0.18 }, g); if (!reduce) el("animate", { attributeName: "r", values: "11;21;11", dur: "2.4s", repeatCount: "indefinite" }, halo); }
-      el("circle", { cx, cy, r: isB ? 8 : 6.5, fill: PCOL[n], stroke: "#fff", "stroke-width": 2 }, g);
-      const right = r > 85 || (VW < 420 && r > 60), lab = el("text", { x: cx + (right ? -12 : 12), y: cy + 4, "text-anchor": right ? "end" : "start" }, g);
-      lab.textContent = n; lab.style.fill = C.ink; lab.style.fontWeight = isB ? 800 : 500;
-      el("circle", { cx, cy, r: 18, fill: "transparent" }, g);
-      hover(g, `<b>${n}</b> · ${env}<br>Effective rank ${r}<br>Linear-probe R² ${r2.toFixed(3)}<br>Zero-hint SR ${sr}%`);
+    const marks = [], pos = {}, pts = PARADOX[curEnv].map(([n, r, r2, sr]) => ({ n, r, r2, sr, cx: x(isR ? r2 : r), cy: y(sr) }));
+    // greedy label placement: Buddha WM first, then try right/left/below/above and stacked offsets; avoid points and earlier labels
+    const boxes = pts.map((p) => [p.cx - 9, p.cy - 9, p.cx + 9, p.cy + 9]), place = {};
+    const hit = (bx) => boxes.some((q) => bx[0] < q[2] && bx[2] > q[0] && bx[1] < q[3] && bx[3] > q[1]) || bx[0] < m.l || bx[2] > VW - 2 || bx[1] < 0;
+    [...pts].sort((a, b) => (b.n === "Buddha WM") - (a.n === "Buddha WM")).forEach((p) => {
+      const lw = p.n.length * (p.n === "Buddha WM" ? 7.6 : 7) + 4, C0 = [[12, 4, "start"], [-12, 4, "end"], [0, 24, "middle"], [0, -14, "middle"], [12, 20, "start"], [-12, 20, "end"], [12, -12, "start"], [-12, -12, "end"], [12, 36, "start"], [-12, 36, "end"], [-26, 40, "end"], [26, 40, "start"], [-26, -26, "end"], [26, -26, "start"], [-30, 56, "end"], [0, 58, "middle"]];
+      for (const [dx, dy, anc] of C0) {
+        const x0 = anc === "start" ? p.cx + dx : anc === "end" ? p.cx + dx - lw : p.cx - lw / 2, bx = [x0, p.cy + dy - 11, x0 + lw, p.cy + dy + 3];
+        if (!hit(bx)) { boxes.push(bx); place[p.n] = [dx, dy, anc]; return; }
+      }
+      place[p.n] = null;
+    });
+    for (const { n, r, r2, sr, cx, cy } of pts) {
+      const isB = n === "Buddha WM", g = el("g", {}, svg); pos[n] = [cx, cy];
+      if (isB) { const halo = el("circle", { r: 16, fill: C.buddha, opacity: 0.18 }, g); if (!reduce) el("animate", { attributeName: "r", values: "11;21;11", dur: "2.4s", repeatCount: "indefinite" }, halo); }
+      el("circle", { r: isB ? 8 : 6.5, fill: PCOL[n], stroke: "#fff", "stroke-width": 2 }, g);
+      if (place[n]) { const [dx, dy, anc] = place[n]; if (Math.hypot(dx, dy) > 30) el("line", { x1: dx * 0.3, y1: dy * 0.3, x2: dx * 0.88, y2: (dy - 4) * 0.88, stroke: PCOL[n], "stroke-width": 1, opacity: 0.6 }, g); const lab = el("text", { x: dx, y: dy, "text-anchor": anc }, g); lab.textContent = n; lab.style.fill = C.ink; lab.style.fontWeight = isB ? 800 : 500; }
+      el("circle", { r: 18, fill: "transparent" }, g);
+      hover(g, `<b>${n}</b> · ${curEnv}<br>Effective rank ${r}<br>Linear-probe R² ${r2.toFixed(3)}<br>Zero-hint SR ${sr}%`);
+      const p0 = (animate && lastPos[n]) || [cx, cy];
+      marks.push({ node: g, x0: p0[0], y0: p0[1], x1: cx, y1: cy });
     }
+    lastPos = pos; tweenMarks(marks, animate ? 650 : 0);
+    const note = $("bwm-scatter-note"); if (note) note.textContent = ENV_NOTE[curEnv] + " LeWAM: zero-hint BPTT. DINO-WM success from the LeWAM paper.";
   }
-  makeTabs("bwm-env-tabs", Object.keys(PARADOX).map((k) => ({ label: k, k })), (it) => drawScatter(it.k));
-  redraws.push(() => drawScatter(curEnv));
+  makeTabs("bwm-env-tabs", Object.keys(PARADOX).map((k) => ({ label: k, k })), (it) => { curEnv = it.k; drawScatter(true); });
+  makeTabs("bwm-x-tabs", [{ label: "Effective rank", k: "rank" }, { label: "Linear R²", k: "r2" }], (it) => { curX = it.k; drawScatter(true); });
+  redraws.push(() => { lastPos = {}; drawScatter(false); });
 
   /* ---------------- P2: same weights ---------------- */
   (function () {
@@ -380,6 +424,195 @@
     };
     draw(); redraws.push(draw);
     onVisible(svg, () => { shown = true; svg.querySelectorAll("rect[data-w]").forEach((r, i) => { r.style.transition = `width 1s ${i * 80}ms cubic-bezier(.2,.7,.2,1)`; r.setAttribute("width", r.dataset.w); }); });
+  })();
+
+  /* ---------------- Controlled interventions (a): freeze vs unfreeze ---------------- */
+  (function () {
+    const svg = $("bwm-frz"); if (!svg) return;
+    const SLATE = "#8b91a8";
+    // name, eff. rank, 3-seed verify SR, linear R², colour, filled
+    const P = {
+      fo: ["Platonic Oracle, frozen", 94.7, 54.0, 0.978, C.lewam, false], uo: ["Platonic Oracle, unfrozen", 14.6, 84.7, 0.823, C.lewam, true],
+      fl: ["LeWM, frozen", 90.5, 90.7, 0.930, C.lewm, false], ul: ["LeWM, unfrozen", 19.5, 83.3, 0.810, C.lewm, true],
+      c0: ["Scratch +5k, λ_state 0", 9.8, 72.7, 0.696, C.buddha, true], c1: ["Scratch +5k, λ_state 1.0", 10.0, 77.3, 0.989, SLATE, true],
+    };
+    const TRAJ = { oracle: [[2.5, 31.3, 14.1], [5, 60.7, 14.3], [10, 77.3, 14.7], [15, 78.0, 14.5], [20, 84.7, 14.6]], lewm: [[2.5, 44.7, 18.6], [5, 61.3, 18.9], [10, 80.0, 19.3], [15, 85.3, 19.4], [20, 83.3, 19.5]] };
+    const NOTE = {
+      final: "Arrows connect the frozen and trainable version of each encoder (hollow → filled), and the +5k state-supervision run on the scratch model (dashed). Both unfrozen encoders lose 4.6–6.5× rank; the Oracle gains +30.7 pp.",
+      train: "Unfreezing collapses rank within the first 2.5k steps (Oracle 94.7 → 14.1, LeWM 90.5 → 18.6) while success climbs. The unfrozen Oracle passes its frozen counterpart by step 5k.",
+    };
+    legend("bwm-frz-legend", [["Platonic Oracle (state-supervised)", C.lewam], ["LeWM encoder", C.lewm], ["Scratch Buddha WM", C.buddha], ["+ state supervision", SLATE]]);
+    let mode = "final", shown = reduce;
+    const draw = () => {
+      svg.innerHTML = "";
+      const VW = fitW(svg, 280, 560), narrow = VW < 420, VH = narrow ? 290 : 320; svg.setAttribute("viewBox", `0 0 ${VW} ${VH}`);
+      const m = { l: 46, r: 16, t: 14, b: 40 }, w = VW - m.l - m.r, h = VH - m.t - m.b;
+      const yv = mode === "final" ? [46, 96] : [20, 96], y = (v) => m.t + h - ((v - yv[0]) / (yv[1] - yv[0])) * h;
+      const x = mode === "final" ? (v) => m.l + (Math.log(v / 6.5) / Math.log(150 / 6.5)) * w : (v) => m.l + (v / 21) * w;
+      for (let v = mode === "final" ? 50 : 20; v <= 90; v += mode === "final" ? 10 : 20) { el("line", { x1: m.l, x2: m.l + w, y1: y(v), y2: y(v), class: "gridl" }, svg); el("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" }, svg).textContent = v; }
+      (mode === "final" ? [10, 30, 100] : [0, 5, 10, 15, 20]).forEach((v) => { el("text", { x: x(v || 0.0001), y: m.t + h + 18, "text-anchor": "middle" }, svg).textContent = v; });
+      el("line", { x1: m.l, x2: m.l + w, y1: m.t + h, y2: m.t + h, class: "axis" }, svg);
+      el("text", { x: m.l + w / 2, y: VH - 4, "text-anchor": "middle" }, svg).textContent = mode === "final" ? "Effective rank (log scale) →" : "Unfrozen training steps (k) →";
+      el("text", { x: 12, y: m.t + h / 2, "text-anchor": "middle", transform: `rotate(-90 12 ${m.t + h / 2})` }, svg).textContent = "Verified success (%)";
+      const draws = [];
+      if (mode === "final") {
+        const arrow = (a, b, col, dash) => {
+          const [x1, y1, x2, y2] = [x(P[a][1]), y(P[a][2]), x(P[b][1]), y(P[b][2])], L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+          const sx = x1 + ux * 9, sy = y1 + uy * 9, ex = x2 - ux * 11, ey = y2 - uy * 11;
+          const ln = el("line", { x1: sx, y1: sy, x2: ex, y2: ey, stroke: col, "stroke-width": 2, "stroke-linecap": "round" }, svg);
+          const hd = el("path", { d: `M${ex + ux * 6} ${ey + uy * 6}L${ex - uy * 5 - ux * 3} ${ey + ux * 5 - uy * 3}L${ex + uy * 5 - ux * 3} ${ey - ux * 5 - uy * 3}Z`, fill: col }, svg);
+          const len = Math.hypot(ex - sx, ey - sy);
+          if (dash) ln.setAttribute("stroke-dasharray", "4 4");
+          draws.push({ ln, hd, len, dash });
+        };
+        arrow("fo", "uo", C.lewam); arrow("fl", "ul", C.lewm); arrow("c0", "c1", SLATE, true);
+        const lab = { fo: [-12, 4, "end", narrow ? "Oracle, frozen" : "Oracle, frozen · R² 0.98"], uo: [0, -16, "middle", narrow ? "Oracle, unfrozen" : "Oracle, unfrozen · R² 0.82"], fl: [0, -14, "middle", "LeWM, frozen"], ul: [12, 18, "start", "LeWM, unfrozen"], c0: [12, 16, "start", "scratch"], c1: [0, -14, "middle", narrow ? "+ state sup." : "+ state sup. · R² 0.99"] };
+        for (const k in P) {
+          const [n, r, sr, r2, col, fill] = P[k], g = el("g", { transform: `translate(${x(r)},${y(sr)})` }, svg);
+          el("circle", { r: 7, fill: fill ? col : "#fff", stroke: col, "stroke-width": 2.4 }, g);
+          const [dx, dy, anc, txt] = lab[k], t = el("text", { x: dx, y: dy, "text-anchor": anc }, g); t.textContent = txt; t.style.fill = C.ink; t.style.fontSize = narrow ? "11px" : "12px";
+          el("circle", { r: 16, fill: "transparent" }, g);
+          hover(g, `<b>${n}</b><br>Effective rank ${r}<br>Linear-probe R² ${r2.toFixed(3)}<br>Verified SR ${sr}% (3 seeds)`);
+        }
+      } else {
+        const FZ = { oracle: [54.0, 94.7, C.lewam, "Oracle, frozen"], lewm: [90.7, 90.5, C.lewm, "LeWM, frozen"] };
+        for (const k of ["oracle", "lewm"]) {
+          const [fsr, frk, col, lbl] = FZ[k];
+          el("line", { x1: m.l, x2: m.l + w, y1: y(fsr), y2: y(fsr), stroke: col, "stroke-width": 1.4, "stroke-dasharray": "5 4", opacity: 0.7 }, svg);
+          const ft = el("text", { x: m.l + w - 2, y: y(fsr) + (k === "lewm" ? -6 : 14), "text-anchor": "end" }, svg); ft.textContent = `${lbl} · rank ${frk}`; ft.style.fill = col; ft.style.fontSize = "11px";
+          const pts = TRAJ[k].map(([s, sr]) => [x(s), y(sr)]);
+          const ln = el("polyline", { points: pts.map((p) => p.join(",")).join(" "), fill: "none", stroke: col, "stroke-width": 2.4, "stroke-linejoin": "round" }, svg);
+          let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+          draws.push({ ln, len });
+          TRAJ[k].forEach(([s, sr, rk]) => {
+            const g = el("g", { transform: `translate(${x(s)},${y(sr)})` }, svg);
+            el("circle", { r: 4.5, fill: col, stroke: "#fff", "stroke-width": 1.5 }, g); el("circle", { r: 14, fill: "transparent" }, g);
+            hover(g, `<b>${k === "oracle" ? "Platonic Oracle" : "LeWM"}, unfrozen</b> · ${s}k steps<br>Verified SR ${sr}%<br>Effective rank ${rk} (frozen ${frk})`);
+          });
+        }
+      }
+      const play = () => draws.forEach((d, i) => {
+        if (reduce) return;
+        d.ln.style.strokeDasharray = d.dash ? "4 4" : `${d.len} ${d.len}`; if (d.dash) { d.ln.style.opacity = 0; }
+        d.ln.style.strokeDashoffset = d.dash ? 0 : d.len; if (d.hd) d.hd.style.opacity = 0;
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          d.ln.style.transition = `stroke-dashoffset 1s ${i * 220}ms cubic-bezier(.3,.7,.2,1), opacity .6s ${i * 220}ms`; d.ln.style.strokeDashoffset = 0; d.ln.style.opacity = 1;
+          if (d.hd) { d.hd.style.transition = `opacity .3s ${i * 220 + 850}ms`; d.hd.style.opacity = 1; }
+        }));
+      });
+      if (shown) play(); else onVisible(svg, () => { shown = true; play(); });
+      const note = $("bwm-frz-note"); if (note) note.textContent = NOTE[mode];
+    };
+    makeTabs("bwm-frz-tabs", [{ label: "Final, 20k", k: "final" }, { label: "During training", k: "train" }], (it) => { mode = it.k; draw(); });
+    redraws.push(draw);
+  })();
+
+  /* ---------------- Controlled interventions (b): state-subspace projection ---------------- */
+  (function () {
+    const svg = $("bwm-sub"); if (!svg) return;
+    const ROWS = [["Oracle", "frozen", 60, 2, 0, 10], ["Oracle", "unfrozen", 84, 68, 12, 2], ["LeWM", "frozen", 84, 74, 2, 0], ["LeWM", "unfrozen", 80, 72, 6, 2], ["Scratch", "20k", 64, 32, 16, 0], ["+State", "sup.", 70, 54, 14, 2]];
+    const KEYS = [["full latent", "#b6bbcc"], ["z⊥ complement", C.buddha], ["rand6", C.lewam], ["z∥ state subspace", C.rose]];
+    legend("bwm-sub-legend", KEYS);
+    let shown = reduce;
+    const draw = () => {
+      svg.innerHTML = "";
+      const VW = fitW(svg, 280, 560), narrow = VW < 420, VH = 300; svg.setAttribute("viewBox", `0 0 ${VW} ${VH}`);
+      const m = { l: 34, r: 6, t: 12, b: 46 }, w = VW - m.l - m.r, h = VH - m.t - m.b, y = (v) => m.t + h - (v / 90) * h;
+      for (let v = 0; v <= 75; v += 25) { el("line", { x1: m.l, x2: m.l + w, y1: y(v), y2: y(v), class: "gridl" }, svg); el("text", { x: m.l - 6, y: y(v) + 4, "text-anchor": "end" }, svg).textContent = v; }
+      el("line", { x1: m.l, x2: m.l + w, y1: y(0), y2: y(0), class: "axis" }, svg);
+      el("text", { x: 10, y: m.t + h / 2, "text-anchor": "middle", transform: `rotate(-90 10 ${m.t + h / 2})` }, svg).textContent = "Success (%), seed 42";
+      const gw = w / ROWS.length, bw = Math.min(16, (gw - 10) / 4);
+      ROWS.forEach(([a, b, ...vals], i) => {
+        const gx = m.l + i * gw + (gw - 4 * bw - 3) / 2;
+        const t1 = el("text", { x: m.l + i * gw + gw / 2, y: y(0) + 17, "text-anchor": "middle" }, svg); t1.textContent = a; t1.style.fill = C.ink; t1.style.fontWeight = 600; if (narrow) t1.style.fontSize = "10.5px";
+        const t2 = el("text", { x: m.l + i * gw + gw / 2, y: y(0) + 31, "text-anchor": "middle" }, svg); t2.textContent = b; if (narrow) t2.style.fontSize = "10.5px";
+        vals.forEach((v, j) => {
+          const hh = Math.max(1.5, (v / 90) * h), g = el("g", {}, svg);
+          const r = el("rect", { x: gx + j * (bw + 1), y: y(0) - (shown ? hh : 0), width: bw, height: shown ? hh : 0, rx: 2, fill: KEYS[j][1] }, g);
+          r.dataset.h = hh; r.dataset.y = y(0) - hh;
+          if (!narrow && (j === 1 || j === 3)) { const vt = el("text", { x: gx + j * (bw + 1) + bw / 2, y: y(0) - hh - 5, "text-anchor": "middle" }, g); vt.textContent = v; vt.style.fontSize = "10px"; vt.style.fill = C.ink; vt.style.fontWeight = 700; vt.classList.add("vlab"); vt.style.opacity = shown ? 1 : 0; }
+          el("rect", { x: gx + j * (bw + 1) - 1, y: m.t, width: bw + 2, height: h, fill: "transparent" }, g);
+          hover(g, `<b>${a} ${b}</b><br>${KEYS[j][0]}: ${v}% success`);
+        });
+      });
+    };
+    draw(); redraws.push(draw);
+    onVisible(svg, () => {
+      shown = true;
+      svg.querySelectorAll("rect[data-h]").forEach((r, i) => { r.style.transition = `height .9s ${i * 35}ms cubic-bezier(.2,.7,.2,1), y .9s ${i * 35}ms cubic-bezier(.2,.7,.2,1)`; r.setAttribute("height", r.dataset.h); r.setAttribute("y", r.dataset.y); });
+      svg.querySelectorAll(".vlab").forEach((t, i) => { t.style.transition = `opacity .4s ${900 + i * 40}ms`; t.style.opacity = 1; });
+    });
+  })();
+
+  /* ---------------- Which probe tracks control: 12 checkpoints ---------------- */
+  (function () {
+    const svg = $("bwm-probe"), side = $("bwm-rhos"); if (!svg) return;
+    // label, group, eff. rank, linear R², 5-step forward Retrieval@1 (%), 3-seed verify SR
+    const CK = [
+      ["10k, no rank penalty", 0, 9.8, 0.681, 25.2, 58.0], ["10k, rank target 20", 0, 21.3, 0.760, 30.7, 59.3], ["10k, rank target 40", 0, 41.9, 0.771, 23.2, 46.7], ["10k, rank target 80", 0, 72.1, 0.723, 14.1, 39.3],
+      ["Oracle, frozen", 1, 94.7, 0.978, 8.6, 54.0], ["Oracle, unfrozen", 1, 14.6, 0.823, 54.3, 84.7], ["LeWM, frozen", 1, 90.5, 0.930, 57.6, 90.7], ["LeWM, unfrozen", 1, 19.5, 0.810, 59.4, 83.3], ["Scratch 20k", 1, 9.8, 0.688, 35.9, 67.3],
+      ["+5k, λ_state 0", 2, 9.8, 0.696, 37.9, 72.7], ["+5k, λ_state 0.1", 2, 9.8, 0.918, 39.8, 74.0], ["+5k, λ_state 1.0", 2, 10.0, 0.989, 40.4, 77.3],
+    ];
+    const G = [["10k rank sweep", C.lewm, "c"], ["20k encoder study", C.buddha, "s"], ["25k state supervision", C.world, "t"]];
+    const X = { rank: ["Effective rank", 2, [0, 100], [0, 25, 50, 75, 100], -0.23, "erank"], r2: ["Linear state probe R²", 3, [0.65, 1.0], [0.7, 0.8, 0.9, 1.0], 0.43, "lin_r2"], retr: ["Forward retrieval (%)", 4, [0, 65], [0, 20, 40, 60], 0.96, "r2_retr"] };
+    legend("bwm-probe-legend", G.map(([n, c]) => [n, c]));
+    let cur = "retr", last = null;
+    const draw = (animate) => {
+      svg.innerHTML = "";
+      const VW = fitW(svg, 280, 600), narrow = VW < 420, VH = narrow ? 280 : 320; svg.setAttribute("viewBox", `0 0 ${VW} ${VH}`);
+      const m = { l: 46, r: 14, t: 12, b: 40 }, w = VW - m.l - m.r, h = VH - m.t - m.b;
+      const [xl, idx, [a, b], ticks, rho] = X[cur];
+      const x = (v) => m.l + ((v - a) / (b - a)) * w, y = (v) => m.t + h - ((v - 34) / (96 - 34)) * h;
+      for (let v = 40; v <= 90; v += 10) { el("line", { x1: m.l, x2: m.l + w, y1: y(v), y2: y(v), class: "gridl" }, svg); el("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" }, svg).textContent = v; }
+      ticks.forEach((v) => { el("text", { x: x(v), y: m.t + h + 18, "text-anchor": "middle" }, svg).textContent = v; });
+      el("line", { x1: m.l, x2: m.l + w, y1: m.t + h, y2: m.t + h, class: "axis" }, svg);
+      el("text", { x: m.l + w / 2, y: VH - 4, "text-anchor": "middle" }, svg).textContent = xl + " →";
+      el("text", { x: 12, y: m.t + h / 2, "text-anchor": "middle", transform: `rotate(-90 12 ${m.t + h / 2})` }, svg).textContent = "Verified success (%)";
+      // least-squares guide line
+      const xs = CK.map((c) => c[idx]), ys = CK.map((c) => c[5]), mx = xs.reduce((p, q) => p + q) / 12, my = ys.reduce((p, q) => p + q) / 12;
+      const sl = xs.reduce((s, v, i) => s + (v - mx) * (ys[i] - my), 0) / xs.reduce((s, v) => s + (v - mx) ** 2, 0);
+      const fx = (v) => my + sl * (v - mx), strong = Math.abs(rho) > 0.8;
+      const guide = el("line", { x1: x(a), y1: y(fx(a)), x2: x(b), y2: y(fx(b)), stroke: strong ? C.buddha : C.muted, "stroke-width": strong ? 2 : 1.4, "stroke-dasharray": strong ? "none" : "5 5", opacity: 0.55 }, svg);
+      const cp = el("clipPath", { id: "bwm-probe-clip" }, svg); el("rect", { x: m.l, y: m.t, width: w, height: h }, cp); guide.setAttribute("clip-path", "url(#bwm-probe-clip)");
+      const marks = [], pos = [];
+      CK.forEach((c, i) => {
+        const [n, gi] = c, [gn, col, sh] = G[gi], px = x(c[idx]), py = y(c[5]);
+        const g = el("g", {}, svg); pos.push([px, py]);
+        shape(sh, 6.5, { fill: col, stroke: "#fff", "stroke-width": 1.8 }, g); el("circle", { r: 14, fill: "transparent" }, g);
+        hover(g, `<b>${n}</b> · ${gn}<br>Effective rank ${c[2]}<br>Linear R² ${c[3].toFixed(3)}<br>Forward retrieval ${c[4]}%<br>Verified SR ${c[5]}%`);
+        const p0 = animate && last ? last[i] : [px, py];
+        marks.push({ node: g, x0: p0[0], y0: p0[1], x1: px, y1: py });
+      });
+      last = pos; tweenMarks(marks, animate ? 700 : 0);
+      const badge = $("bwm-rho"); if (badge) { badge.innerHTML = `ρ = <b>${rho >= 0 ? "+" : "−"}${Math.abs(rho).toFixed(2)}</b>`; badge.classList.toggle("weak", !strong); }
+      drawSide();
+    };
+    // Spearman ρ with SR over n = 12 (sign flipped for error metrics), 95% bootstrap CI
+    const R = [["r2_retr", "R2 forward Retr@1", 0.958, 0.783, 1, 1], ["r3_mae", "−R3 inverse MAE", 0.944, 0.672, 1, 1], ["r2_nmse", "−R2 forward NMSE", 0.923, 0.673, 1, 1], ["r4_sens", "R4 action sensitivity", 0.713, 0.110, 1, 1], ["r1", "R1 goal-distance", 0.685, 0.050, 0.956, 1],
+      ["mlp_r2", "MLP R²", 0.552, -0.008, 0.848, 0], ["lin_r2", "Linear R²", 0.434, -0.160, 0.821, 0], ["erank", "Effective rank", -0.231, -0.779, 0.514, 0]];
+    let sideShown = reduce;
+    function drawSide() {
+      if (!side) return; side.innerHTML = "";
+      const VW = fitW(side, 260, 360), VH = 300; side.setAttribute("viewBox", `0 0 ${VW} ${VH}`);
+      const m = { l: 132, r: 12, t: 6, b: 30 }, w = VW - m.l - m.r, rh = (VH - m.t - m.b) / R.length, x = (v) => m.l + ((v + 0.85) / 1.9) * w;
+      [-0.5, 0, 0.5, 1].forEach((v) => { el("line", { x1: x(v), x2: x(v), y1: m.t, y2: VH - m.b, class: v === 0 ? "axis" : "gridl" }, side); el("text", { x: x(v), y: VH - m.b + 16, "text-anchor": "middle" }, side).textContent = v; });
+      R.forEach(([k, lab, rho, lo, hi, rel], i) => {
+        const yy = m.t + i * rh + rh / 2, on = k === X[cur][5], g = el("g", {}, side), col = rel ? C.buddha : "#b6bbcc";
+        if (on) el("rect", { x: 0, y: yy - rh / 2 + 2, width: VW, height: rh - 4, rx: 6, fill: C.buddha, opacity: 0.09 }, g);
+        const t = el("text", { x: m.l - 8, y: yy + 4, "text-anchor": "end" }, g); t.textContent = lab; t.style.fontSize = "11px"; t.style.fill = on ? C.ink : C.ink2; t.style.fontWeight = on ? 700 : 500;
+        const x0 = x(0), x1 = x(rho), bar = el("rect", { x: sideShown ? Math.min(x0, x1) : x0, y: yy - 7, width: sideShown ? Math.abs(x1 - x0) : 0, height: 14, rx: 3, fill: col }, g);
+        bar.dataset.x = Math.min(x0, x1); bar.dataset.w = Math.abs(x1 - x0);
+        el("line", { x1: x(lo), x2: x(hi), y1: yy, y2: yy, stroke: C.ink, "stroke-width": 1.2 }, g);
+        el("rect", { x: 0, y: yy - rh / 2, width: VW, height: rh, fill: "transparent" }, g);
+        hover(g, `<b>${lab}</b> · ${rel ? "relational" : "static"}<br>ρ = ${rho.toFixed(3)}<br>95% CI [${lo.toFixed(3)}, ${hi.toFixed(3)}]${lo > 0 ? "" : "<br>interval includes zero"}`);
+      });
+    }
+    makeTabs("bwm-probe-tabs", [{ label: "Forward retrieval", k: "retr" }, { label: "Linear R²", k: "r2" }, { label: "Effective rank", k: "rank" }], (it) => { cur = it.k; draw(true); });
+    redraws.push(() => { last = null; draw(false); });
+    onVisible(side || svg, () => {
+      sideShown = true; if (!side) return;
+      side.querySelectorAll("rect[data-w]").forEach((r, i) => { r.style.transition = `width .9s ${i * 70}ms cubic-bezier(.2,.7,.2,1), x .9s ${i * 70}ms cubic-bezier(.2,.7,.2,1)`; r.setAttribute("x", r.dataset.x); r.setAttribute("width", r.dataset.w); });
+    });
   })();
 
   /* ---------------- 4-mode masking demo ---------------- */

@@ -109,24 +109,97 @@ Visual world models largely rest on a <em>Platonic</em> premise: a world state e
 
 # The Rank–Control Paradox
 
-<p class="lead">Across six benchmarks Buddha WM keeps an effective rank of only <b>9.4–11.6</b> out of 192 dimensions and decodes physical state worse than every baseline on 5 of 6 tasks. It still controls best. Hover the points for their numbers.</p>
+<p class="lead">The Platonic premise makes two testable claims. We measure both: entropy effective rank and held-out linear probes of physical state on 4,000 validation frames per environment, against zero-hint goal-reaching success.</p>
 
-<div class="bwm-paradox"><span class="mono">Paradox</span><p>Static representation quality, whether effective rank or linear decoding of physical state, does <b>not</b> predict control performance.</p></div>
+<div class="bwm-pq">
+  <div><span class="mono">P1</span><p>Does <b>static quality</b>, measured by effective rank or linear recovery of physical coordinates, track control success?</p></div>
+  <div><span class="mono">P2</span><p>How strongly does a state's control value depend on <b>how states and actions are inferred</b>?</p></div>
+</div>
+
+<div class="bwm-paradox"><span class="mono">The Rank–Control Paradox</span><p>Higher effective rank or more accurate linear state decoding can accompany <b>lower</b> control success.</p></div>
 
 <div class="bwm-two">
   <div class="bwm-panel">
-    <div class="bwm-row"><h4>P1 · Rank vs. control</h4></div>
-    <div class="bwm-tabs" role="tablist" id="bwm-env-tabs" style="margin-top:10px"></div>
-    <svg class="chart" id="bwm-scatter" viewBox="0 0 520 330" role="img" aria-label="Effective rank versus zero-hint success"></svg>
+    <div class="bwm-row"><h4>P1 · Static quality diverges from control</h4></div>
+    <div class="bwm-row bwm-ctl">
+      <div class="bwm-tabs" role="tablist" id="bwm-env-tabs"></div>
+      <div class="bwm-seg" role="tablist" id="bwm-x-tabs"></div>
+    </div>
+    <svg class="chart" id="bwm-scatter" viewBox="0 0 520 330" role="img" aria-label="Effective rank or linear probe R² versus zero-hint success"></svg>
     <div class="bwm-legend" id="bwm-scatter-legend"></div>
-    <p class="note">Effective rank = exp(entropy of the singular-value spectrum) on 4,000 held-out frames. DINO-WM success from the LeWAM paper.</p>
+    <p class="note" id="bwm-scatter-note"></p>
   </div>
   <div class="bwm-panel">
-    <h4>P2 · Same weights, 6× gap</h4>
-    <p class="note" style="margin-top:4px">One frozen PushT checkpoint; only the inference procedure changes.</p>
+    <h4>P2 · Same weights, 6× control gap</h4>
+    <p class="note" style="margin-top:4px">One frozen PushT checkpoint, 50 trials. Only the inference procedure changes.</p>
     <svg class="chart" id="bwm-same" viewBox="0 0 520 290" role="img" aria-label="Success by inference mode on identical weights"></svg>
-    <p class="note">Forward CEM reaches 16–52%. Bidirectional completion with forward self-verification reaches 96–98%. Control lives in how states and actions are inferred together, not in the frozen embedding.</p>
+    <p class="note">At the same five-step replanning interval, forward CEM reaches 16% while zero-hint bidirectional completion with forward verification reaches 96%.</p>
   </div>
+</div>
+
+<div class="bwm-kpis">
+  <div><b data-count="0.574" data-prefix="R² ">R² 0.574</b><span>Buddha WM on Reacher, versus 0.923–0.998 for LeWM, LeWAM and DINO-WM. It still reaches <b>99.3%</b> success at rank 9.8.</span></div>
+  <div><b data-count="4.8" data-suffix="×">4.8×</b><span>higher rank for LeWAM on Puzzle 3×3, yet its button probe fails (R² −0.020 vs. 0.518) and it trails by <b>34.0 pp</b>.</span></div>
+  <div><b data-count="6" data-suffix="×">6×</b><span>control gap on identical frozen weights: forward CEM <b>16%</b> vs. joint completion with verification <b>96%</b>.</span></div>
+</div>
+
+## Controlled Interventions
+
+<p class="lead">Cross-family comparisons change architecture, width and planner at once. Here one Buddha DiT stays fixed on PushT and only the encoder is swapped, frozen or unfrozen.</p>
+
+<div class="bwm-two">
+  <div class="bwm-panel">
+    <div class="bwm-row"><h4>(a) Freeze vs. unfreeze</h4><div class="bwm-seg" role="tablist" id="bwm-frz-tabs"></div></div>
+    <svg class="chart" id="bwm-frz" viewBox="0 0 520 320" role="img" aria-label="Effective rank versus verified success for frozen and unfrozen encoders"></svg>
+    <div class="bwm-legend" id="bwm-frz-legend"></div>
+    <p class="note" id="bwm-frz-note"></p>
+  </div>
+  <div class="bwm-panel">
+    <h4>(b) Where does control live?</h4>
+    <p class="note" style="margin-top:4px">Project each test latent onto the 6-D linear <b>state subspace</b> z<sub>∥</sub> (which keeps the probe's predictions), its <b>complement</b> z<sub>⊥</sub> (probe R² ≈ 0), or a matched random 6-D subspace.</p>
+    <svg class="chart" id="bwm-sub" viewBox="0 0 520 300" role="img" aria-label="Success with full latent, complement, random subspace, and state subspace"></svg>
+    <div class="bwm-legend" id="bwm-sub-legend"></div>
+  </div>
+</div>
+
+<div class="bwm-findings">
+  <div class="bwm-find"><span class="mono">Unfreeze the Oracle</span><p>Rank <b>94.7 → 14.6</b>, linear R² 0.978 → 0.823. Verified success <b>54.0% → 84.7%</b>, forward NMSE 10.8× lower.</p></div>
+  <div class="bwm-find"><span class="mono">Add state supervision</span><p>Probe R² <b>0.696 → 0.989</b> at fixed rank. Unranked completion stays flat at <b>69.3%</b>; verified only 72.7 → 77.3%.</p></div>
+  <div class="bwm-find"><span class="mono">Penalize low rank</span><p>Realized rank <b>9.8 → 72.1</b> under a rank target of 80. Verified success falls <b>58.0% → 39.3%</b>.</p></div>
+  <div class="bwm-find"><span class="mono">Match the replan</span><p>Joint completion beats forward CEM on <b>12 / 12</b> checkpoints: median <b>+40 pp</b> at 5 steps, +29 pp at 25.</p></div>
+</div>
+
+## Which Probe Tracks Control?
+
+<p class="lead">Twelve controlled PushT checkpoints, each scored by verified zero-hint success (3 seeds). Switch the x-axis: static measures scatter, while five-step forward retrieval lines up.</p>
+
+<div class="bwm-panel bwm-wide">
+  <div class="bwm-probe">
+    <div class="bwm-probe-main">
+      <div class="bwm-row bwm-ctl"><div class="bwm-seg" role="tablist" id="bwm-probe-tabs"></div><div class="bwm-rho" id="bwm-rho">ρ = <b>0.96</b></div></div>
+      <svg class="chart" id="bwm-probe" viewBox="0 0 560 320" role="img" aria-label="Checkpoint probe metric versus verified success"></svg>
+      <div class="bwm-legend" id="bwm-probe-legend"></div>
+    </div>
+    <div class="bwm-probe-side">
+      <h4>Spearman ρ with success</h4>
+      <p class="note" style="margin-top:4px">n = 12, 95% bootstrap CI. Sign flipped for error metrics so higher is better.</p>
+      <svg class="chart" id="bwm-rhos" viewBox="0 0 320 300" role="img" aria-label="Spearman correlation of each metric with success"></svg>
+    </div>
+  </div>
+</div>
+
+<div class="bwm-sunya">
+  <span class="bwm-han-big">空</span>
+  <div>
+    <h4>No standalone meaning <span class="skt">(śūnyatā)</span></h4>
+    <p>For Nāgārjuna, <i>śūnyatā</i> is the absence of <i>svabhāva</i>, a standalone essence. Effective rank and linear probes judge <span class="mono">W<sub>t</sub></span> in isolation, as if control lived inside one static embedding. The interventions show that a stronger controller can recover physical coordinates less accurately, and that one fixed representation behaves very differently across planners. The control value of <span class="mono">W<sub>t</sub></span> lives in the transitions that link states and actions <span class="skt">(pratītyasamutpāda)</span>.</p>
+  </div>
+</div>
+
+<div class="bwm-steps bwm-mech">
+  <div class="bwm-step"><h5>M1 · Actuated-axis concentration</h5><p>Multimodal action-flow gradients flow into the encoder and concentrate visual variance along controllable degrees of freedom, not static nuisance.</p></div>
+  <div class="bwm-step"><h5>M2 · Isotropic conditioning</h5><p>SIGReg prevents collapse and anchors scale near unit variance while allowing a compact, task-aligned spectrum: rank 10.8 of 192 on PushT.</p></div>
+  <div class="bwm-step"><h5>M3 · Boundary conditioning</h5><p>Pinning <span class="mono">(W<sub>0</sub>, W<sub>goal</sub>)</span> fixes both endpoints so interior states and actions co-evolve, which motivates Mutual Phase-Coupled Attention.</p></div>
 </div>
 
 # Method
