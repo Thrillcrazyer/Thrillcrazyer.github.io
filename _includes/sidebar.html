@@ -32,6 +32,21 @@
       <img src="https://feed-pulse.com/api/track-pixel/{{ site.feedpulse_site_id }}?via=img&amp;nojs=1" referrerpolicy="no-referrer-when-downgrade" style="position:absolute;width:1px;height:1px;border:0;opacity:0;pointer-events:none;" alt="" />
     </noscript>
   </section>
+  <section class="live-traffic" data-baseurl="{{ site.baseurl }}" data-site-id="{{ site.feedpulse_site_id }}" data-domain="{{ feedpulse_domain }}" data-rows="10" data-poll="5000" aria-label="Live visitor traffic feed">
+    <div class="live-traffic__header">
+      <span class="live-traffic__title">
+        <span class="live-traffic__dot" aria-hidden="true"></span>
+        Live Traffic
+      </span>
+      <a class="live-traffic__more" href="https://feed-pulse.com/dashboard?site={{ site.feedpulse_site_id }}" target="_blank" rel="noopener noreferrer" title="Open FeedPulse dashboard" aria-label="Open FeedPulse dashboard">↗</a>
+    </div>
+    <ul class="live-traffic__list" aria-live="polite">
+      <li class="live-traffic__empty">Loading live feed…</li>
+    </ul>
+    <noscript>
+      <a class="visitor-globe__credit" href="https://feed-pulse.com/" target="_blank" rel="noopener noreferrer">Live traffic · FeedPulse</a>
+    </noscript>
+  </section>
   {% endif %}
   {% endif %}
   </div>

@@ -16,12 +16,18 @@
 
   if (!SITE_ID) return;
 
+  let trackPromise = null;
+  let globeFocusByCode = null;
+  let centroidsCache = null;
+
   function trackVisit() {
+    if (trackPromise) return trackPromise;
     if (
       location.protocol === 'file:' ||
       /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/.test(location.hostname)
     ) {
-      return Promise.resolve();
+      trackPromise = Promise.resolve();
+      return trackPromise;
     }
 
     let sessionId;
@@ -35,7 +41,7 @@
       sessionId = Math.random().toString(36).slice(2, 14);
     }
 
-    return fetch(`${ORIGIN}/api/track/${SITE_ID}`, {
+    trackPromise = fetch(`${ORIGIN}/api/track/${SITE_ID}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -46,6 +52,7 @@
         session_id: sessionId
       })
     }).catch(function () {});
+    return trackPromise;
   }
 
   function initGlobe() {
@@ -287,6 +294,14 @@
       targetRotation = [-lon, Math.max(-60, Math.min(60, -lat)), 0];
     }
 
+    globeFocusByCode = function (code) {
+      if (!code || !centroidsCache) return;
+      const coords = centroidsCache[String(code).toUpperCase()];
+      if (coords) {
+        focusCountry(coords[0], coords[1]);
+      }
+    };
+
     // Pointer drag to rotate the globe
     svg.addEventListener('pointerdown', function (ev) {
       if (ev.button !== 0 && ev.pointerType === 'mouse') return;
@@ -365,6 +380,7 @@
             centroidsRes.json(),
             statsRes.json()
           ]);
+          centroidsCache = centroids;
 
           const countries = Array.isArray(stats.countries)
             ? stats.countries
@@ -431,9 +447,278 @@
     trackVisit().finally(loadAll);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initGlobe, { once: true });
-  } else {
+  function initLiveTraffic() {
+    const root = document.querySelector('.live-traffic');
+    if (!root) return;
+
+    const listEl = root.querySelector('.live-traffic__list');
+    if (!listEl) return;
+
+    const siteId = root.dataset.siteId || SITE_ID;
+    const domain = root.dataset.domain || DOMAIN;
+    const baseUrl = (root.dataset.baseurl || '').replace(/\/$/, '');
+    const maxRows = Math.max(1, parseInt(root.dataset.rows || '10', 10) || 10);
+    const pollMs = Math.max(3000, parseInt(root.dataset.poll || '5000', 10) || 5000);
+
+    let visits = [];
+    let seenIds = null;
+    let pollTimer = null;
+
+    function formatRelativeTime(createdAt, fallback) {
+      if (createdAt) {
+        const ts = Date.parse(createdAt);
+        if (!Number.isNaN(ts)) {
+          const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+          if (diffSec < 10) return 'now';
+          if (diffSec < 60) return `${diffSec}s`;
+          const diffMin = Math.floor(diffSec / 60);
+          if (diffMin < 60) return `${diffMin}m`;
+          const diffHr = Math.floor(diffMin / 60);
+          if (diffHr < 24) return `${diffHr}h`;
+          const diffDay = Math.floor(diffHr / 24);
+          return `${diffDay}d`;
+        }
+      }
+      return fallback || '';
+    }
+
+    function formatPath(landingPage) {
+      if (!landingPage || landingPage === '/') return 'Home';
+      let p = landingPage;
+      try {
+        p = decodeURIComponent(p);
+      } catch (e) {}
+      if (p.length > 1 && p.endsWith('/')) {
+        p = p.slice(0, -1);
+      }
+      return p;
+    }
+
+    function formatReferrer(ref) {
+      if (!ref || ref === 'direct') return 'Direct';
+      try {
+        const u = new URL(ref);
+        return u.hostname.replace(/^www\./, '');
+      } catch (e) {
+        return String(ref).replace(/^https?:\/\/(www\.)?/, '').split('/')[0] || 'Direct';
+      }
+    }
+
+    function buildRow(visit, isNew) {
+      const li = document.createElement('li');
+      li.className = isNew ? 'live-traffic__item is-new' : 'live-traffic__item';
+      if (visit.id) li.dataset.visitId = visit.id;
+
+      const countryName = visit.country_name || visit.country_code || 'Unknown';
+      const flag = visit.country_flag || '🌐';
+      const pathLabel = formatPath(visit.landing_page);
+      const refLabel = formatReferrer(visit.referrer);
+      const agentParts = [visit.browser, visit.os].filter(Boolean).join(' / ');
+      const tooltipParts = [countryName, pathLabel, `via ${refLabel}`];
+      if (agentParts) tooltipParts.push(agentParts);
+      li.title = tooltipParts.join(' · ');
+
+      const topRow = document.createElement('div');
+      topRow.className = 'live-traffic__row-top';
+
+      const countryBtn = document.createElement('button');
+      countryBtn.type = 'button';
+      countryBtn.className = 'live-traffic__country';
+      countryBtn.textContent = `${flag} ${countryName}`;
+      if (visit.country_code) {
+        countryBtn.addEventListener('click', function () {
+          if (globeFocusByCode) globeFocusByCode(visit.country_code);
+        });
+      }
+
+      const timeEl = document.createElement('span');
+      timeEl.className = 'live-traffic__time';
+      if (visit.created_at) timeEl.dataset.createdAt = visit.created_at;
+      if (visit.relative_time) timeEl.dataset.fallbackTime = visit.relative_time;
+      timeEl.textContent = formatRelativeTime(visit.created_at, visit.relative_time);
+
+      topRow.appendChild(countryBtn);
+      topRow.appendChild(timeEl);
+
+      const subRow = document.createElement('div');
+      subRow.className = 'live-traffic__row-sub';
+
+      const isSameHost =
+        !visit.host ||
+        visit.host === location.host ||
+        visit.host === domain;
+
+      if (
+        isSameHost &&
+        typeof visit.landing_page === 'string' &&
+        visit.landing_page.startsWith('/')
+      ) {
+        const link = document.createElement('a');
+        link.className = 'live-traffic__page';
+        link.href = `${baseUrl}${visit.landing_page}`;
+        link.textContent = pathLabel;
+        subRow.appendChild(link);
+      } else {
+        const pageSpan = document.createElement('span');
+        pageSpan.className = 'live-traffic__page';
+        pageSpan.textContent = pathLabel;
+        subRow.appendChild(pageSpan);
+      }
+
+      const sep = document.createElement('span');
+      sep.className = 'live-traffic__sep';
+      sep.setAttribute('aria-hidden', 'true');
+      sep.textContent = '·';
+
+      const refSpan = document.createElement('span');
+      refSpan.className = 'live-traffic__ref';
+      refSpan.textContent = refLabel;
+
+      subRow.appendChild(sep);
+      subRow.appendChild(refSpan);
+
+      li.appendChild(topRow);
+      li.appendChild(subRow);
+      return li;
+    }
+
+    function renderEmpty(message) {
+      listEl.replaceChildren();
+      const li = document.createElement('li');
+      li.className = 'live-traffic__empty';
+      li.textContent = message;
+      listEl.appendChild(li);
+    }
+
+    function renderList(newIdSet) {
+      if (!visits.length) {
+        renderEmpty('Waiting for visitors…');
+        return;
+      }
+      const frag = document.createDocumentFragment();
+      visits.slice(0, maxRows).forEach(function (v) {
+        frag.appendChild(buildRow(v, Boolean(newIdSet && v.id && newIdSet.has(v.id))));
+      });
+      listEl.replaceChildren(frag);
+    }
+
+    function prependVisit(visit) {
+      if (!visit) return;
+      if (visit.id && visits.some(function (v) { return v.id === visit.id; })) {
+        return;
+      }
+      visits.unshift(visit);
+      if (visits.length > maxRows) visits.length = maxRows;
+      if (seenIds && visit.id) seenIds.add(visit.id);
+
+      const emptyNode = listEl.querySelector('.live-traffic__empty');
+      if (emptyNode) emptyNode.remove();
+
+      const row = buildRow(visit, true);
+      listEl.insertBefore(row, listEl.firstChild);
+      while (listEl.children.length > maxRows) {
+        listEl.removeChild(listEl.lastChild);
+      }
+    }
+
+    function refreshTimestamps() {
+      const nodes = listEl.querySelectorAll('.live-traffic__time[data-created-at]');
+      nodes.forEach(function (el) {
+        el.textContent = formatRelativeTime(
+          el.dataset.createdAt,
+          el.dataset.fallbackTime
+        );
+      });
+    }
+
+    function fetchSnapshot() {
+      return fetch(
+        `${ORIGIN}/api/widget/traffic/${siteId}?limit=${maxRows}&include_bots=1`,
+        { cache: 'no-store' }
+      )
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(function (d) {
+          const arr = Array.isArray(d.visits) ? d.visits : [];
+          const newIds = new Set();
+          if (seenIds !== null) {
+            arr.forEach(function (v) {
+              if (v.id && !seenIds.has(v.id)) newIds.add(v.id);
+            });
+          }
+          seenIds = new Set(
+            arr.map(function (v) { return v.id; }).filter(Boolean)
+          );
+          visits = arr;
+          renderList(newIds);
+        })
+        .catch(function () {
+          if (!visits.length) {
+            renderEmpty('Live feed unavailable.');
+          }
+        });
+    }
+
+    function startPolling() {
+      if (pollTimer) return;
+      pollTimer = setInterval(function () {
+        if (!document.hidden) fetchSnapshot();
+      }, pollMs);
+    }
+
+    function startSSE() {
+      if (typeof EventSource === 'undefined') {
+        startPolling();
+        return;
+      }
+      try {
+        const es = new EventSource(
+          `${ORIGIN}/api/sse/traffic/${siteId}?include_bots=1&limit=${maxRows}`
+        );
+        es.addEventListener('snapshot', function (ev) {
+          try {
+            const d = JSON.parse(ev.data);
+            const arr = Array.isArray(d.visits) ? d.visits : [];
+            seenIds = new Set(
+              arr.map(function (v) { return v.id; }).filter(Boolean)
+            );
+            visits = arr;
+            renderList(null);
+          } catch (e) {}
+        });
+        es.addEventListener('visit', function (ev) {
+          try {
+            const v = JSON.parse(ev.data);
+            prependVisit(v);
+          } catch (e) {}
+        });
+        es.onerror = function () {
+          try {
+            es.close();
+          } catch (e) {}
+          startPolling();
+        };
+      } catch (e) {
+        startPolling();
+      }
+    }
+
+    setInterval(refreshTimestamps, 30000);
+    trackVisit().finally(function () {
+      fetchSnapshot().then(startSSE);
+    });
+  }
+
+  function initAll() {
     initGlobe();
+    initLiveTraffic();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAll, { once: true });
+  } else {
+    initAll();
   }
 })();
