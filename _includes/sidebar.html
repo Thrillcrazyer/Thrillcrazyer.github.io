@@ -10,5 +10,29 @@
       {% if s.text %}{{ s.text | markdownify }}{% endif %}
     {% endfor %}
   {% endif %}
+  {% if site.feedpulse_site_id %}
+  {% if page.author_profile or layout.author_profile %}
+  {% assign feedpulse_domain = site.feedpulse_domain | default: site.url | remove: "https://" | remove: "http://" | split: "/" | first %}
+  <section class="visitor-globe" data-baseurl="{{ site.baseurl }}" data-site-id="{{ site.feedpulse_site_id }}" data-domain="{{ feedpulse_domain }}" aria-label="3D globe of visitor countries">
+    <div class="visitor-globe__stage">
+      <div class="visitor-globe__tooltip" role="status" hidden></div>
+    </div>
+    <div class="visitor-globe__hits" aria-live="polite">
+      <span class="visitor-globe__hits-label">Hits</span>
+      <strong class="visitor-globe__hits-value">–</strong>
+    </div>
+    <p class="visitor-globe__summary" aria-live="polite">Loading visitors…</p>
+    <div class="visitor-globe__countries" aria-label="Top visitor countries"></div>
+    <div class="visitor-globe__links">
+      <a class="visitor-globe__credit" href="https://feed-pulse.com/dashboard?site={{ site.feedpulse_site_id }}" target="_blank" rel="noopener noreferrer">Live View</a>
+      <span class="visitor-globe__sep" aria-hidden="true">·</span>
+      <a class="visitor-globe__credit" href="https://feed-pulse.com/site/{{ feedpulse_domain }}/traffic" target="_blank" rel="noopener noreferrer">via FeedPulse</a>
+    </div>
+    <noscript>
+      <img src="https://feed-pulse.com/api/track-pixel/{{ site.feedpulse_site_id }}?via=img&amp;nojs=1" referrerpolicy="no-referrer-when-downgrade" style="position:absolute;width:1px;height:1px;border:0;opacity:0;pointer-events:none;" alt="" />
+    </noscript>
+  </section>
+  {% endif %}
+  {% endif %}
   </div>
 {% endif %}

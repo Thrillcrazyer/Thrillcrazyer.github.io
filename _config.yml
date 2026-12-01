@@ -16,6 +16,10 @@ google_scholar_stats_use_cdn : false
 # google analytics
 google_analytics_id      : "G-YC8Y5FRFC7" # get google_analytics_id from https://analytics.google.com/analytics/
 
+# FeedPulse visitor globe & hits
+feedpulse_site_id        : "df7bb542-c697-4f71-a584-9ae129d7e05c"
+feedpulse_domain         : "thrillcrazyer.github.io"
+
 # SEO Related
 google_site_verification :  # get google_site_verification from https://search.google.com/search-console/about
 bing_site_verification   :  # get bing_site_verification from https://www.bing.com/webmasters/about

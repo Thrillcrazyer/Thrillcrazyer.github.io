@@ -1,6 +1,12 @@
 <script src="{{ '/assets/js/main.min.js' | relative_url }}"></script>
 
 <script src="{{ '/assets/js/texttype.js' | relative_url }}"></script>
+{% if site.feedpulse_site_id %}
+{% assign feedpulse_domain = site.feedpulse_domain | default: site.url | remove: "https://" | remove: "http://" | split: "/" | first %}
+<script src="{{ '/assets/maps/d3-array.min.js' | relative_url }}" defer></script>
+<script src="{{ '/assets/maps/d3-geo.min.js' | relative_url }}" defer></script>
+<script src="{{ '/assets/js/visitor-globe.js' | relative_url }}" data-feedpulse-site-id="{{ site.feedpulse_site_id }}" data-feedpulse-domain="{{ feedpulse_domain }}" defer></script>
+{% endif %}
 
 {% include analytics.html %}
 {% include fetch_google_scholar_stats.html %}

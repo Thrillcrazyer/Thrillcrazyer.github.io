@@ -246,6 +246,3 @@ Sensors and Materials & IMETI2024, [Project Pages](https://la-rcs.github.io/)
     <img src="https://thrillcrazyer.github.io/tokenphage-badge-proxy/badges/Thrillcrazyer-grass-claude.svg" alt="TokenPhage" style="width: 100%; height: auto;">
   </a>
 </p>
-
-
- [![HitCount](https://hits.dwyl.com/Thrillcrazyer/Thrillcrazyergithubio.svg?style=flat&show=unique)](http://hits.dwyl.com/Thrillcrazyer/Thrillcrazyergithubio)
