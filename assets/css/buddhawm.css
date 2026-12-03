@@ -157,6 +157,15 @@ body { font-family: var(--bwm-body); color: var(--bwm-ink); background: #fff; }
 .bwm-table thead th { font: 600 .7rem var(--bwm-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--bwm-muted) !important; background: var(--bwm-panel); }
 .bwm-table td.best { color: var(--bwm-saffron); font-weight: 800; }
 .bwm-table td small { color: var(--bwm-muted); margin-left: 4px; font-size: .72rem; }
+/* nine-method results table: SD inline, time on its own line, oracle columns set off by a rule */
+.bwm-table.wide table { min-width: 1060px; font-size: .82rem; }
+.bwm-table.wide th, .bwm-table.wide td { padding: 8px 9px !important; }
+.bwm-table.wide td small { display: block; margin-left: 0; font-weight: 400; }
+.bwm-table.wide td small.sd, .bwm-table.wide td:first-child small { display: inline; margin-left: 4px; }
+.bwm-table.wide thead th { vertical-align: bottom; line-height: 1.3; }
+.bwm-table.wide tr.grp th { text-align: center !important; }
+.bwm-table.wide .sep { border-left: 1px solid var(--bwm-line) !important; }
+.bwm-table.wide tr.mean td { background: var(--bwm-panel); font-weight: 700; border-top: 2px solid var(--bwm-line) !important; border-bottom: 0 !important; }
 
 .bwm-fig { border-radius: 16px; border: 1px solid var(--bwm-line); overflow: hidden; background: #fff; }
 .bwm-fig img { display: block; width: 100%; }

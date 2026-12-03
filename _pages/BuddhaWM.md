@@ -28,10 +28,10 @@ Row <span class="a">A</span> (Action): [ <span class="a">A₀</span>   <span cla
 </div>
 
 <div class="bwm-stats">
-  <div class="bwm-stat"><b data-count="95.3" data-suffix="%">95.3%</b><span>PushT zero-hint success, best among all world models</span></div>
-  <div class="bwm-stat"><b data-count="7.3" data-suffix="×">7.3×</b><span>lower effective rank than LeWM, with better control</span></div>
-  <div class="bwm-stat"><b data-count="34" data-prefix="+" data-suffix=" pp">+34 pp</b><span>over LeWAM on Puzzle 3×3, beating even its oracle-hinted mode</span></div>
-  <div class="bwm-stat"><b data-count="8.9" data-suffix="×">8.9×</b><span>faster than LeWM on long-horizon TwoRoom (98% vs 11%)</span></div>
+  <div class="bwm-stat"><b data-count="90.8" data-suffix="%">90.8%</b><span>mean zero-hint success over seven settings; the strongest baseline, DINOv2 Diffuser, reaches 85.1%</span></div>
+  <div class="bwm-stat"><b data-count="8" data-suffix="×">8×</b><span>lower effective rank than LeWM on Reacher, with better control (99.3% vs. 88.0%)</span></div>
+  <div class="bwm-stat"><b data-count="9.4" data-prefix="+" data-suffix=" pp">+9.4 pp</b><span>above Fu's LeWAM even when it is given the oracle horizon hint and test-time BPTT (81.4%)</span></div>
+  <div class="bwm-stat"><b data-count="15.3" data-prefix="+" data-suffix=" pp">+15.3 pp</b><span>over the best baseline on Puzzle 3×3 (96.0% vs. 80.7%), and +50.0 pp over zero-hint BPTT</span></div>
 </div>
 
 <!-- Abstract -->
@@ -39,7 +39,7 @@ Row <span class="a">A</span> (Action): [ <span class="a">A₀</span>   <span cla
   <div class="column is-four-fifths">
     <h2>Abstract</h2>
     <div class="content has-text-justified">
-Visual world models largely rest on a <em>Platonic</em> premise: a world state exists in itself, prior to action, and the encoder's task is to recover it. If so, static measures of that recovery, effective rank and linear state decodability, should predict control. We show that this Platonic prediction fails in a <strong>Rank–Control Paradox</strong>, where the representation that keeps the most controls the worst, and the one that decodes state best loses to one that keeps far less. Guided by the Buddhist principles of emptiness (<em>śūnyatā</em>) and dependent origination (<em>pratītyasamutpāda</em>), we introduce <strong>Buddha WM</strong>, an end-to-end relational world-action model. Buddha WM reinterprets SIGReg as an essence-free, rotation-invariant Gaussian reference and pairs it with 4-mode masked Rectified Flow and Mutual Phase-Coupled Attention, so world states and actions co-arise through reciprocal unitary rotations. Without oracle horizon hints, Buddha WM, one model that both predicts the world and plans in it, achieves the best control on every benchmark we test while keeping far less effective rank than prior world models.
+Visual world models often assume a <em>Platonic</em> premise: recovering an action-independent state suffices for control, so static metrics like effective rank and linear decodability should track planning success. Instead, we uncover a <strong>Rank–Control Paradox</strong>: on Reacher, LeWM decodes kinematics nearly perfectly yet trails Buddha WM in zero-hint control despite having 8× higher effective rank. Guided by emptiness (<em>śūnyatā</em>) and dependent origination (<em>pratītyasamutpāda</em>), <strong>Buddha WM</strong> is an end-to-end relational world-action model that pairs isotropic Gaussian regularization (SIGReg) with 4-mode masked Rectified Flow and Mutual Phase-Coupled Attention, jointly inferring states and actions via reciprocal rotations. Planning becomes backprop-free trajectory completion and forward self-verification in one vector field, eliminating oracle horizon hints and test-time BPTT. Across six environments (seven settings) under matched budgets, zero-hint Buddha WM reaches 90.8% mean success, surpassing matched zero-hint (62.5%) and oracle-hinted (81.4%) Fu's LeWAM BPTT.
     </div>
   </div>
 </div>
@@ -54,8 +54,8 @@ Visual world models largely rest on a <em>Platonic</em> premise: a world state e
 <div class="bwm-duo">
   <div class="bwm-duo-card plato">
     <div class="bwm-duo-head"><span class="kicker">Platonic WM</span><h5>State first, action later</h5></div>
-    <canvas class="bwm-scene" data-mode="0" aria-label="Animation: shadows on a cave wall are encoded into one fixed latent, then CEM rollouts search toward the goal"></canvas>
-    <p>Pixels are shadows of an ideal state (<span class="skt">svabhāva</span>). The encoder recovers one fixed latent, and CEM searches over forward rollouts whose errors compound step by step.</p>
+    <canvas class="bwm-scene" data-mode="0" aria-label="Animation: shadows on a cave wall are encoded into one fixed latent that copies the ideal form, then CEM rollouts search toward the goal"></canvas>
+    <p>Pixels are shadows of an ideal state (<span class="skt">svabhāva</span>). The encoder tries to recover that form as one fixed latent, and CEM searches over forward rollouts whose errors compound step by step.</p>
   </div>
   <div class="bwm-duo-card buddha">
     <div class="bwm-duo-head"><span class="kicker">Buddha WM</span><h5>States and actions co-arise</h5></div>
@@ -75,7 +75,7 @@ Visual world models largely rest on a <em>Platonic</em> premise: a world state e
     <span class="stat mono" id="bwm-st-lewm"></span>
   </div>
   <div class="bwm-llm-row">
-    <span class="who">LeWAM<small>BPTT + horizon hint</small></span>
+    <span class="who">Fu's LeWAM<small>BPTT + horizon hint</small></span>
     <div class="tokens" id="bwm-tok-lewam"></div>
     <span class="stat mono" id="bwm-st-lewam"></span>
   </div>
@@ -91,7 +91,7 @@ Visual world models largely rest on a <em>Platonic</em> premise: a world state e
     <span><b class="bwm-tok grad">A</b>gradient update</span>
     <span><b class="bwm-tok noise">░░</b>noise, denoised jointly</span>
   </div>
-  <p class="note"><b>LeWM</b> samples action sequences, rolls a one-step predictor forward from W₀, scores the last state against the goal and resamples (300 samples × 30 iterations), so errors compound along every rollout. <b>LeWAM</b> needs to be told how many steps remain (<span class="mono">h_norm</span>) and refines its actions by backpropagating through the rollout at test time. <b>Buddha WM</b> pins the current state and the goal at both ends and denoises every state and action in between at once, in one vector field with no search, no test-time backprop and no hint.</p>
+  <p class="note"><b>LeWM</b> samples action sequences, rolls a one-step predictor forward from W₀, scores the last state against the goal and resamples (300 samples × 30 iterations), so errors compound along every rollout. <b>Fu's LeWAM</b> needs to be told how many steps remain (<span class="mono">h_norm</span>) and refines its actions by backpropagating through the rollout at test time. <b>Buddha WM</b> pins the current state and the goal at both ends and denoises every state and action in between at once, in one vector field with no search, no test-time backprop and no hint.</p>
 </div>
 
 <div class="bwm-philo">
@@ -138,8 +138,8 @@ Visual world models largely rest on a <em>Platonic</em> premise: a world state e
 </div>
 
 <div class="bwm-kpis">
-  <div><b data-count="0.574" data-prefix="R² ">R² 0.574</b><span>Buddha WM on Reacher, versus 0.923–0.998 for LeWM, LeWAM and DINO-WM. It still reaches <b>99.3%</b> success at rank 9.8.</span></div>
-  <div><b data-count="4.8" data-suffix="×">4.8×</b><span>higher rank for LeWAM on Puzzle 3×3, yet its button probe fails (R² −0.020 vs. 0.518) and it trails by <b>34.0 pp</b>.</span></div>
+  <div><b data-count="0.574" data-prefix="R² ">R² 0.574</b><span>Buddha WM on Reacher, versus 0.923–0.998 for LeWM, Fu's LeWAM and DINO-WM. It still reaches <b>99.3%</b> success at rank 9.8.</span></div>
+  <div><b data-count="4.8" data-suffix="×">4.8×</b><span>higher rank for Fu's LeWAM on Puzzle 3×3, yet its button probe fails (R² −0.020 vs. 0.518) and it trails by <b>34.0 pp</b>.</span></div>
   <div><b data-count="6" data-suffix="×">6×</b><span>control gap on identical frozen weights: forward CEM <b>16%</b> vs. joint completion with verification <b>96%</b>.</span></div>
 </div>
 
@@ -165,7 +165,7 @@ Visual world models largely rest on a <em>Platonic</em> premise: a world state e
 <div class="bwm-findings">
   <div class="bwm-find"><span class="mono">Unfreeze the Oracle</span><p>Rank <b>94.7 → 14.6</b>, linear R² 0.978 → 0.823. Verified success <b>54.0% → 84.7%</b>, forward NMSE 10.8× lower.</p></div>
   <div class="bwm-find"><span class="mono">Add state supervision</span><p>Probe R² <b>0.696 → 0.989</b> at fixed rank. Unranked completion stays flat at <b>69.3%</b>; verified only 72.7 → 77.3%.</p></div>
-  <div class="bwm-find"><span class="mono">Penalize low rank</span><p>Realized rank <b>9.8 → 72.1</b> under a rank target of 80. Verified success falls <b>58.0% → 39.3%</b>.</p></div>
+  <div class="bwm-find"><span class="mono">Penalize low rank</span><p>Realized rank <b>9.8 → 72.1</b> under a rank target of 80. Verified success falls <b>58.0% → 39.3%</b>, peaking at 59.3% for a target of 20.</p></div>
   <div class="bwm-find"><span class="mono">Match the replan</span><p>Joint completion beats forward CEM on <b>12 / 12</b> checkpoints: median <b>+40 pp</b> at 5 steps, +29 pp at 25.</p></div>
 </div>
 
@@ -192,7 +192,7 @@ Visual world models largely rest on a <em>Platonic</em> premise: a world state e
   <span class="bwm-han-big">空</span>
   <div>
     <h4>No standalone meaning <span class="skt">(śūnyatā)</span></h4>
-    <p>For Nāgārjuna, <i>śūnyatā</i> is the absence of <i>svabhāva</i>, a standalone essence. Effective rank and linear probes judge <span class="mono">W<sub>t</sub></span> in isolation, as if control lived inside one static embedding. The interventions show that a stronger controller can recover physical coordinates less accurately, and that one fixed representation behaves very differently across planners. The control value of <span class="mono">W<sub>t</sub></span> lives in the transitions that link states and actions <span class="skt">(pratītyasamutpāda)</span>.</p>
+    <p>For Nāgārjuna, <i>śūnyatā</i> is the absence of <i>svabhāva</i>, a standalone essence. Effective rank only measures how variance is spread. It is not a measure of <i>śūnyatā</i>, and lower rank is not better in itself: a frozen LeWM encoder reaches 90.7% at rank 90.5. What the interventions show is that stronger control can come with lower state R², and that one fixed representation behaves very differently across planners. The control value of <span class="mono">W<sub>t</sub></span> lives in the transitions that link states and actions <span class="skt">(pratītyasamutpāda)</span>.</p>
   </div>
 </div>
 
@@ -208,8 +208,8 @@ Visual world models largely rest on a <em>Platonic</em> premise: a world state e
 
 <div class="columns is-centered has-text-centered">
   <div class="column">
-    <div class="bwm-fig"><img src="{{ '/images/BuddhaWM/fig3_framework.jpg' | relative_url }}" alt="Full Buddha WM architecture" loading="lazy"></div>
-    <p><em>Figure 1: <strong>Full Buddha WM architecture.</strong> (a) SIGReg regularizes visual states $W$ toward $\mathcal{N}(0, I_D)$ while one bidirectional DiT, trained across 4 masking modes, backpropagates relational flow gradients into the encoder. (b) Mutual Phase-Coupled Attention places $W$ and $A$ on one phase circle. (c) Three backprop-free refinement loops share one vector field.</em></p>
+    <div class="bwm-fig"><img src="{{ '/images/BuddhaWM/fig3_framework.jpg' | relative_url }}" alt="Buddha WM during training and planning" loading="lazy"></div>
+    <p><em>Figure 1: <strong>Buddha WM during training and planning.</strong> (a) The visual encoder and the bidirectional transformer learn from partially observed state–action trajectories. (b) Actions modulate the relative phase used by attention. (c) At inference, the planner completes a trajectory, verifies candidate actions by forward prediction, and reuses the previous plan after observing the next state.</em></p>
   </div>
 </div>
 
@@ -235,13 +235,13 @@ Visual world models largely rest on a <em>Platonic</em> premise: a world state e
 
 <div class="bwm-steps">
   <div class="bwm-step"><span class="n">1</span><h5>Bridge</h5><p>Pin the current frame $W_0$ and the goal $W_g$ as boundary conditions, and sample $S{=}32$ joint world–action plans in one batched ODE solve.</p></div>
-  <div class="bwm-step"><span class="n">2</span><h5>Verify</h5><p>Replay each candidate action plan forward from $W_0$ with the same network and keep the one whose imagined end lands closest to the goal.</p></div>
+  <div class="bwm-step"><span class="n">2</span><h5>Verify</h5><p>Replay each candidate's actions forward from $W_0$ with the same network, with the goal withheld. Rank candidates by their closest approach to the goal, so no countdown is needed, and average the top four.</p></div>
   <div class="bwm-step"><span class="n">3</span><h5>Act</h5><p>Execute the first action block, shift the plan, and warm-start the next solve. No CEM search and no backprop through time.</p></div>
 </div>
 
 # Rollout Videos
 
-<p class="lead">Each clip replays the same held-out episode for every method. All planners see only the current frame and the goal image, with no hint of how many steps remain.</p>
+<p class="lead">Each clip replays the same held-out episode for every method. All planners see only the current frame and the goal image, with no hint of how many steps remain. The baselines in these clips are the released LeWM and Fu's LeWAM checkpoints with the hint removed; the table below retrains every baseline at matched budgets.</p>
 
 <div class="bwm-player">
   <div class="bwm-row">
@@ -260,37 +260,56 @@ Visual world models largely rest on a <em>Platonic</em> premise: a world state e
 
 # Experiments
 
-<p class="lead">Zero-hint success over three unseen seeds (150 episodes per task). The margin is widest where baselines rely on something Buddha WM does not need: long horizons, combinatorial structure, and high-dimensional bimanual actions.</p>
+<p class="lead">Six environments, seven settings, three evaluation seeds (150 episodes per setting). Every baseline is retrained on Buddha WM's datasets, leakage-free splits and frame budgets. In the zero-hint setting a planner sees only the current and goal images; Buddha WM uses one fixed inference mode everywhere.</p>
 
 <div class="bwm-panel" style="margin-top:1.6rem">
-  <svg class="chart" id="bwm-bars" viewBox="0 0 900 540" role="img" aria-label="Zero-hint success by benchmark and method"></svg>
+  <div class="bwm-row"><h4>Success by benchmark and method</h4><div class="bwm-seg" role="tablist" id="bwm-bars-tabs"></div></div>
+  <svg class="chart" id="bwm-bars" viewBox="0 0 900 834" role="img" aria-label="Success by benchmark and method, zero-hint or with an oracle horizon hint"></svg>
   <div class="bwm-legend" id="bwm-bar-legend"></div>
 </div>
 
-<div class="bwm-table">
+<div class="bwm-kpis">
+  <div><b data-count="90.8" data-suffix="%">90.8%</b><span>highest zero-hint mean, ahead of DINOv2 Diffuser (<b>85.1%</b>) and <b>+9.4 pp</b> above Fu's LeWAM with oracle hints, while running faster (54.6s vs. 78.2s per 50 episodes).</span></div>
+  <div><b data-count="3.0" data-suffix="×">3.0×</b><span>faster than zero-hint BPTT on 100-step TwoRoom, which a 25-step grid still solves at <b>98.0%</b>. Without its countdown input, Fu's LeWAM falls to about 24% on Reacher.</span></div>
+  <div><b data-count="47.3" data-suffix="%">47.3%</b><span>on 22-D bimanual DrawerCleanup, the one exception: zero-hint Buddha WM trails Diffuser (50.7%) and Fu's LeWAM Policy (<b>58.7%</b>). With the hint it leads, 61.3% vs. 56.7%.</span></div>
+</div>
+
+<div class="bwm-table wide">
   <table>
-    <thead><tr><th>Benchmark (offset/budget)</th><th>LeWM (CEM)</th><th>LeWAM Policy</th><th>LeWAM Plan (BPTT)</th><th>Buddha WM</th></tr></thead>
+    <thead>
+      <tr class="grp"><th></th><th colspan="7">Zero-hint (no countdown)</th><th colspan="2" class="sep">Oracle hint</th></tr>
+      <tr><th>Benchmark (offset/budget)</th><th>LeWM (CEM)</th><th>Fu's LeWAM Policy</th><th>Fu's LeWAM Plan</th><th>Hegde's LeWAM</th><th>DINOv2 UWM</th><th>DINOv2 Diffuser</th><th>Buddha WM</th><th class="sep">Fu's LeWAM Plan</th><th>Buddha WM</th></tr>
+    </thead>
     <tbody id="bwm-res-table"></tbody>
   </table>
 </div>
-<p class="note">3-seed mean zero-hint SR (%), wall-clock seconds per 50 episodes on one L40S in parentheses. † 10-seed LeWM scores from the LeWAM paper. Buddha WM uses fixed <span class="mono">verify_min</span> with zero test-time BPTT.</p>
+<p class="note">Success rate (%), 3-seed mean ± population SD, with seconds per 50 episodes on one isolated L40S below. Highlighted: best zero-hint mean in each row. LeWM and Fu's LeWAM are retrained without <span class="mono">h_norm</span> for the zero-hint columns and with it for the oracle column. DINOv2 UWM and Diffuser use all 256 frozen DINOv2-S patches; Hegde's LeWAM uses noise-space steering. Buddha WM runs <span class="mono">verify_min</span> (zero-hint) or <span class="mono">verify</span> (oracle) with no test-time BPTT, and uses five tokens per frame on DrawerCleanup.</p>
 
 ## Out-of-Distribution Horizons
 
-<p class="lead" style="text-align:left;margin-left:0">The goal always sits in the last slot of a fixed-length grid, so a longer task only means more receding-horizon replans. The horizon never enters the model as an input it could fail to extrapolate.</p>
+<p class="lead" style="text-align:left;margin-left:0">The goal always sits in the last slot of a fixed-length grid, so a longer task only means more receding-horizon replans. Buddha WM holds 98.0% on TwoRoom at 4× the training offset, where the same model with Static RoPE drops to 90.7%. PushT is harder: Buddha WM beats zero-hint Fu's LeWAM at 1.6× and 2.4× (82.0 / 50.0% vs. 70.0 / 41.3%), but the oracle-hinted BPTT planner still leads at 2.4× (86.0%).</p>
 
 <div class="bwm-two">
   <div class="bwm-panel"><h4>PushT · 0.4× → 2.4×</h4><svg class="chart" id="bwm-ood-pusht" viewBox="0 0 520 320" role="img" aria-label="PushT OOD horizon success"></svg></div>
   <div class="bwm-panel"><h4>TwoRoom · 1× → 4×</h4><svg class="chart" id="bwm-ood-two" viewBox="0 0 520 320" role="img" aria-label="TwoRoom OOD horizon success"></svg></div>
 </div>
 <div class="bwm-legend" id="bwm-ood-legend" style="margin-top:12px"></div>
+<p class="note">All curves are zero-hint, 3-seed means. Buddha WM uses one fixed planner per environment (<span class="mono">ar_refine</span> on PushT, <span class="mono">verify_min</span> on TwoRoom). LeWM is the released checkpoint. The dotted TwoRoom curve is Buddha WM trained with Static RoPE instead of Mutual Phase.</p>
+
+## Component Ablations
+
+<div class="bwm-kpis">
+  <div><b data-count="7.3" data-prefix="+" data-suffix=" pp">+7.3 pp</b><span>from Mutual Phase over Static RoPE on 4× OOD TwoRoom (<b>90.7% → 98.0%</b>), with 3.3× lower SD across seeds. Short-horizon tasks already saturate under Static RoPE.</span></div>
+  <div><b data-count="78" data-prefix="−" data-suffix=" pp">−78 pp</b><span>on Puzzle 3×3 when Q/K reciprocity is broken on frozen weights. Removing the state phase or reciprocity costs <b>21–78 pp</b> across tasks; zeroing the action phase costs only 0.7–4.7 pp.</span></div>
+  <div><b data-count="14.0" data-prefix="+" data-suffix=" pp">+14.0 pp</b><span>for joint SIGReg over a DINO EMA teacher with five tokens on PushT (<b>57.3% vs. 43.3%</b>), at 6.8× lower effective rank (16.8 vs. 114.0).</span></div>
+</div>
 
 ## Calibrated Imagination
 
 <div class="columns is-centered has-text-centered">
   <div class="column">
     <div class="bwm-fig"><img src="{{ '/images/BuddhaWM/fig_latent_plan.jpg' | relative_url }}" alt="Imagined versus executed latent plans for LeWM and Buddha WM" loading="lazy"></div>
-    <p><em>Figure 2: <strong>Imagination vs. reality.</strong> LeWM's CEM drives its imagined outcome onto the goal, yet in 93% of plans it ends farther away than imagined (9.3× at the median). Buddha WM, which only ranks 32 bridged plans by forward verification, reaches 0.92× of its imagined distance. In episode 15, LeWM imagines ending 0.008 from the goal and stops 0.475 away; Buddha WM imagines 0.042 and reaches 0.010.</em></p>
+    <p><em>Figure 2: <strong>Imagination vs. reality.</strong> Open-loop PushT plans over 50 episodes. LeWM's CEM drives its imagined outcome onto the goal, yet in 93% of plans it ends farther away than imagined (9.3× at the median), even though its short-horizon prediction error is lower. Buddha WM, which only ranks 32 bridged plans by forward verification, reaches 0.92× of its imagined distance. In episode 15, LeWM imagines ending 0.008 from the goal and stops 0.475 away; Buddha WM imagines 0.042 and reaches 0.010.</em></p>
   </div>
 </div>
 

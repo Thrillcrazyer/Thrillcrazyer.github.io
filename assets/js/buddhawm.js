@@ -6,7 +6,7 @@
   const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const C = {
     buddha: css("--bwm-saffron"), lewam: css("--bwm-lewam"), lewm: css("--bwm-lewm"), rose: css("--bwm-rose"),
-    world: css("--bwm-world"), ink: css("--bwm-ink"), ink2: css("--bwm-ink-2"), line: css("--bwm-line"), muted: css("--bwm-muted"),
+    world: css("--bwm-world"), uwm: "#2f4fb3", diff: "#c44fb6", hegde: "#2e9e5b", ink: css("--bwm-ink"), ink2: css("--bwm-ink-2"), line: css("--bwm-line"), muted: css("--bwm-muted"),
   };
   const NS = "http://www.w3.org/2000/svg";
   const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs || {}) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
@@ -80,9 +80,13 @@
     const ctx = cv.getContext("2d");
     const INK = "29,33,54", BLUE = "47,79,179", AMB = "217,119,6", MUT = "#7b8199";
     let W = 0, H = 0, m = MODE, visible = true, last = 0;
-    const size = () => { const d = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
-    addEventListener("resize", size); size();
-    if ("IntersectionObserver" in window) new IntersectionObserver((es) => (visible = es[0].isIntersecting)).observe(cv);
+    // These two scenes are the explanation itself, so they keep moving even when the OS asks for reduced motion.
+    let dpr = 0;
+    const size = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    size();
+    // newest entry wins: a batched callback can carry a stale first entry and freeze a visible canvas
+    if ("IntersectionObserver" in window) new IntersectionObserver((es) => (visible = es[es.length - 1].isIntersecting)).observe(cv);
+    const rrect = (x, y, w, h, r) => { if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); };
     const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
     const fs = () => Math.max(9.5, Math.min(12, W / 40));
     const label = (txt, x, y, col, weight) => { ctx.font = `${weight || 500} ${fs()}px "JetBrains Mono", ui-monospace, monospace`; ctx.fillStyle = col || MUT; ctx.textAlign = "center"; ctx.fillText(txt, x, y); };
@@ -109,7 +113,10 @@
     function frame(now) {
       requestAnimationFrame(frame);
       if (!visible && last) return;
-      const dt = Math.min(50, now - (last || now)); last = now;
+      // re-measure every frame: the canvas can be 0×0 at start-up (styles or fonts still loading) or change with the layout or zoom
+      if (cv.clientWidth !== W || cv.clientHeight !== H || Math.min(devicePixelRatio || 1, 2) !== dpr) size();
+      if (!W || !H) return;
+      last = now;
       ctx.clearRect(0, 0, W, H);
       const top = H * 0.14, mid = H * 0.56, R = Math.min(W, H) * 1.15, goal = [W * 0.86, mid - H * 0.06];
 
@@ -118,24 +125,28 @@
       if (pa > 0.01) {
         ctx.save(); ctx.globalAlpha = pa;
         const fx = W * 0.06, fy = mid + H * 0.12, fl = 1 + 0.05 * Math.sin(now * 0.004);
-        const ix = W * 0.16, iy = mid - H * 0.02, wallX = W * 0.27;
+        const ix = W * 0.14, iy = mid - H * 0.02, wallX = W * 0.27;
         ctx.fillStyle = `rgba(${INK},.035)`; ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(wallX, top - H * 0.02); ctx.lineTo(wallX, H * 0.9); ctx.closePath(); ctx.fill();
         glow(fx, fy, R * 0.16 * fl, INK, 0.08);
         ctx.fillStyle = "#fff"; ctx.strokeStyle = `rgb(${INK})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(fx, fy, 7, 0, 7); ctx.fill(); ctx.stroke();
         for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4 + now * 0.0004; ctx.beginPath(); ctx.moveTo(fx + Math.cos(a) * 11, fy + Math.sin(a) * 11); ctx.lineTo(fx + Math.cos(a) * 15, fy + Math.sin(a) * 15); ctx.stroke(); }
         label("light", fx, fy + 32);
-        ctx.fillStyle = "#eef0f5"; ctx.strokeStyle = "#dde1ea"; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(wallX, top - H * 0.04, W * 0.055, H * 0.76, 6); ctx.fill(); ctx.stroke();
-        tShape(ix, iy, R * 0.045, 0.25); ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = `rgb(${INK})`; ctx.lineWidth = 1.6; ctx.stroke();
-        tShape(wallX + W * 0.028, iy - H * 0.04, R * 0.068 * fl, 0.25); ctx.fillStyle = `rgba(${INK},.82)`; ctx.fill();
-        label("ideal form", ix, iy - R * 0.1, `rgb(${INK})`, 600); label("pixels = shadows", wallX + W * 0.028, H * 0.89);
-        const wx = W * 0.43, wy = mid;
-        ctx.strokeStyle = `rgba(${INK},.35)`; ctx.lineWidth = 1.4; ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.moveTo(wallX + W * 0.065, wy); ctx.lineTo(wx - 24, wy); ctx.stroke(); ctx.setLineDash([]);
-        ctx.fillStyle = `rgba(${INK},.5)`; ctx.beginPath(); ctx.moveTo(wx - 22, wy); ctx.lineTo(wx - 31, wy - 5); ctx.lineTo(wx - 31, wy + 5); ctx.fill();
-        label("encode", (wallX + wx) / 2 + W * 0.025, wy - 10);
-        if (now - fanT0 > 3600 || !fan.length) resample(now);
-        const prog = reduce ? 1 : Math.min(1, (now - fanT0) / 2200), L = Math.hypot(goal[0] - wx, goal[1] - wy), ang = Math.atan2(goal[1] - wy, goal[0] - wx);
+        ctx.fillStyle = "#eef0f5"; ctx.strokeStyle = "#dde1ea"; ctx.lineWidth = 1; ctx.beginPath(); rrect(wallX, top - H * 0.04, W * 0.055, H * 0.76, 6); ctx.fill(); ctx.stroke();
+        const FS = R * 0.045, SH = R * 0.068, ROT = 0.25, rr = FS * 1.55, shx = wallX + W * 0.028, shy = mid - FS * 0.1;
+        tShape(ix, iy, FS, ROT); ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = `rgb(${INK})`; ctx.lineWidth = 1.6; ctx.stroke();
+        tShape(shx, shy, SH * fl, ROT); ctx.fillStyle = `rgba(${INK},.82)`; ctx.fill();
+        label("ideal form", ix, iy - R * 0.1, `rgb(${INK})`, 600); label("pixels = shadows", shx, H * 0.895);
+        const wx = W * 0.5, wy = mid, ax0 = shx + SH + 5, ax1 = wx - rr - 4;
+        ctx.strokeStyle = `rgba(${INK},.35)`; ctx.lineWidth = 1.4; ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.moveTo(ax0, wy); ctx.lineTo(ax1 - 8, wy); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = `rgba(${INK},.5)`; ctx.beginPath(); ctx.moveTo(ax1, wy); ctx.lineTo(ax1 - 9, wy - 5); ctx.lineTo(ax1 - 9, wy + 5); ctx.fill();
+        label("encode", (ax0 + ax1) / 2, wy + fs() + 8);
+        // one cycle: the shadow is encoded into a latent that copies the ideal form (ENC), then CEM fans out (FAN) and the outcome holds
+        const ENC = 1100, FAN = 2200, HOLD = 1500;
+        if (now - fanT0 > ENC + FAN + HOLD || !fan.length) resample(now);
+        const tc = now - fanT0, enc = ease(Math.min(1, tc / ENC)), prog = Math.max(0, Math.min(1, (tc - ENC) / FAN));
+        const L = Math.hypot(goal[0] - wx, goal[1] - wy), ang = Math.atan2(goal[1] - wy, goal[0] - wx);
         let hits = 0;
-        fan.forEach((pts) => {
+        if (prog > 0) fan.forEach((pts) => {
           const n = Math.max(1, Math.floor(prog * (pts.length - 1)));
           ctx.strokeStyle = `rgba(${INK},.16)`; ctx.lineWidth = 1.2; ctx.beginPath();
           let ex = wx, ey = wy;
@@ -147,12 +158,18 @@
             else { ctx.strokeStyle = "#b4b9c9"; ctx.lineWidth = 1.6; const q = 3.5; ctx.beginPath(); ctx.moveTo(ex - q, ey - q); ctx.lineTo(ex + q, ey + q); ctx.moveTo(ex + q, ey - q); ctx.lineTo(ex - q, ey + q); ctx.stroke(); }
           }
         });
-        node(wx, wy, 13, BLUE, "dash");
-        ctx.font = `italic 700 ${fs() + 3}px "Inter Tight", Inter, sans-serif`; ctx.fillStyle = `rgb(${BLUE})`; ctx.textAlign = "center"; ctx.fillText("W", wx, wy + 5);
-        label("fixed latent Wₜ", wx, wy + 42, `rgb(${BLUE})`, 600);
+        // latent = the ideal form again: same T, same pose, same size, drawn in the latent's blue
+        glow(wx, wy, rr * 2.3, BLUE, 0.12);
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(wx, wy, rr, 0, 7); ctx.fill();
+        ctx.strokeStyle = `rgba(${INK},.55)`; ctx.lineWidth = 1.2; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.arc(wx, wy, rr, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+        if (enc < 1) { const gx = shx + (wx - shx) * enc, gy = shy + (wy - shy) * enc; tShape(gx, gy, SH + (FS - SH) * enc, ROT); ctx.fillStyle = `rgba(${INK},${0.5 * (1 - enc)})`; ctx.fill(); }
+        ctx.globalAlpha = pa * (0.3 + 0.7 * enc);
+        tShape(wx, wy, FS, ROT); ctx.fillStyle = "#eaf0ff"; ctx.fill(); ctx.strokeStyle = `rgb(${BLUE})`; ctx.lineWidth = 2; ctx.stroke();
+        ctx.globalAlpha = pa;
+        label("latent Wₜ ≈ ideal form", wx + W * 0.05, wy + rr + 20, `rgb(${BLUE})`, 600);
         ctx.strokeStyle = `rgb(${INK})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(goal[0], goal[1], R * 0.05, 0, 7); ctx.stroke();
         label("goal", goal[0], goal[1] - R * 0.07, `rgb(${INK})`, 600);
-        label(prog >= 1 ? `CEM search · ${hits}/${fan.length} rollouts reach the goal` : "CEM search · errors compound step by step", W * 0.66, H * 0.93);
+        label(prog >= 1 ? `CEM search · ${hits}/${fan.length} rollouts reach the goal` : prog > 0 ? "CEM search · errors compound step by step" : "encode · the latent copies the ideal form", W * 0.5, H * 0.955);
         ctx.restore();
       }
 
@@ -162,7 +179,7 @@
         ctx.save(); ctx.globalAlpha = ba;
         const p0 = [W * 0.1, mid + H * 0.06], cp = [W * 0.5, mid - H * 0.5];
         const bez = (u) => [(1 - u) ** 2 * p0[0] + 2 * (1 - u) * u * cp[0] + u * u * goal[0], (1 - u) ** 2 * p0[1] + 2 * (1 - u) * u * cp[1] + u * u * goal[1]];
-        const cyc = reduce ? 1 : (now % 5200) / 5200, s = cyc < 0.55 ? 1 - ease(cyc / 0.55) : 0, tau = 1 - s;
+        const cyc = (now % 5200) / 5200, s = cyc < 0.55 ? 1 - ease(cyc / 0.55) : 0, tau = 1 - s;
         const nodes = [];
         for (let i = 0; i < N_NODES; i++) {
           const [bx, by] = bez(i / (N_NODES - 1)), inner = i > 0 && i < N_NODES - 1;
@@ -183,7 +200,7 @@
           ctx.strokeStyle = g; ctx.globalAlpha = ba * (0.15 + 0.85 * tau); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
         }
         ctx.globalAlpha = ba;
-        if (s === 0 && !reduce) {
+        if (s === 0) {
           const u = Math.min(1, (cyc - 0.55) / 0.4), k = u * (N_NODES - 1), i = Math.min(N_NODES - 2, Math.floor(k)), f = k - i;
           glow(nodes[i].x + (nodes[i + 1].x - nodes[i].x) * f, nodes[i].y + (nodes[i + 1].y - nodes[i].y) * f, 22, AMB, 0.35);
         }
@@ -192,7 +209,7 @@
           const r = n.w ? 10 : 7, rgb = n.w ? BLUE : AMB, pinned = i === 0 || i === N_NODES - 1;
           node(n.x, n.y, r, rgb, pinned ? "solid" : null);
           if (!n.w) phase += 0.5 + 0.35 * Math.sin(i);
-          const th = phase + (reduce ? 0 : now * 0.0012);
+          const th = phase + now * 0.0012;
           ctx.strokeStyle = `rgb(${rgb})`; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(n.x + Math.cos(th) * r * 0.75, n.y + Math.sin(th) * r * 0.75); ctx.stroke();
         });
         label("W₀ pinned", nodes[0].x, nodes[0].y + 34, `rgb(${INK})`, 600); label("goal pinned", goal[0], goal[1] + 34, `rgb(${INK})`, 600);
@@ -265,7 +282,7 @@
     const goalOf = (root) => root.querySelector("[data-goal]");
     const cls = (el, c) => (el.className = "bwm-tok " + c);
     let visible = true;
-    if ("IntersectionObserver" in window) new IntersectionObserver((es) => (visible = es[0].isIntersecting)).observe(rows.wm);
+    if ("IntersectionObserver" in window) new IntersectionObserver((es) => (visible = es[es.length - 1].isIntersecting)).observe(rows.wm);
 
     // timings (ms) inside one shared cycle
     const CYCLE = 7200, CEM_ITER = 900, BPTT_STEP = 1100, WM_DONE = 1800;
@@ -312,7 +329,6 @@
       const gB = goalOf(rows.wm); cls(gB, done ? "hit" : "pin"); gB.textContent = done ? "= goal ✓" : "goal";
       st.wm.innerHTML = done ? `<b>done</b> in one joint solve<br>no search · no backprop` : `τ = <b>${tau.toFixed(2)}</b><br>all slots at once`;
     }
-    if (reduce) { render(CYCLE - 1); return; }
     let t0 = performance.now(), prev = t0, lastDraw = 0;
     (function loop(now) {
       requestAnimationFrame(loop);
@@ -345,23 +361,22 @@
   /* ---------------- P1: rank / R² vs control scatter ---------------- */
   // [model, eff. rank, mean linear R², zero-hint SR]  (paper Table: multi-env probing)
   const PARADOX = {
-    "Reacher": [["LeWM", 78.0, 0.998, 88.0], ["LeWAM", 37.2, 0.997, 88.7], ["DINO-WM", 26.5, 0.923, 76.6], ["Buddha WM", 9.8, 0.574, 99.3]],
-    "PushT": [["LeWM", 92.5, 0.930, 89.3], ["LeWAM", 42.7, 0.919, 82.7], ["DINO-WM", 27.3, 0.832, 77.6], ["Buddha WM", 10.8, 0.725, 95.3]],
-    "TwoRoom": [["LeWM", 90.7, 0.987, 11.3], ["LeWAM", 25.6, 0.997, 95.3], ["DINO-WM", 8.8, 0.998, 99.4], ["Buddha WM", 9.4, 0.693, 98.0]],
-    "Cube": [["LeWM", 104.5, 0.974, 55.3], ["LeWAM", 47.0, 0.991, 92.7], ["DINO-WM", 34.6, 0.902, 62.7], ["Buddha WM", 9.8, 0.867, 100.0]],
-    "Puzzle 3×3": [["LeWAM", 47.5, 0.329, 62.0], ["DINO-WM", 28.9, 0.462, 30.0], ["Buddha WM", 10.0, 0.589, 96.0]],
-    "Drawer": [["LeWAM", 43.7, 0.685, 6.7], ["Buddha WM", 11.6, 0.455, 46.7]],
+    "Reacher": [["LeWM", 78.0, 0.998, 88.0], ["Fu's LeWAM", 37.2, 0.997, 88.7], ["DINO-WM", 26.5, 0.923, 76.6], ["UWM", 26.5, 0.923, 64.0], ["Diffuser", 26.5, 0.923, 83.3], ["Buddha WM", 9.8, 0.574, 99.3]],
+    "PushT": [["LeWM", 92.5, 0.930, 89.3], ["Fu's LeWAM", 42.7, 0.919, 82.7], ["DINO-WM", 27.3, 0.832, 77.6], ["Buddha WM", 10.8, 0.725, 95.3]],
+    "TwoRoom": [["LeWM", 90.7, 0.987, 11.3], ["Fu's LeWAM", 25.6, 0.997, 95.3], ["DINO-WM", 8.8, 0.998, 99.4], ["Buddha WM", 9.4, 0.693, 98.0]],
+    "Cube": [["LeWM", 104.5, 0.974, 55.3], ["Fu's LeWAM", 47.0, 0.991, 92.7], ["DINO-WM", 34.6, 0.902, 62.7], ["Buddha WM", 9.8, 0.867, 100.0]],
+    "Puzzle 3×3": [["Fu's LeWAM", 47.5, 0.329, 62.0], ["DINO-WM", 28.9, 0.462, 30.0], ["Buddha WM", 10.0, 0.589, 96.0]],
+    "Drawer": [["Fu's LeWAM", 43.7, 0.685, 6.7], ["Buddha WM", 11.6, 0.455, 46.7]],
   };
   const ENV_NOTE = {
-    "Reacher": "LeWM, LeWAM and DINO-WM decode finger and joint kinematics almost perfectly (R² 0.923–0.998). Buddha WM reaches 99.3% at rank 9.8 and R² 0.574.",
+    "Reacher": "LeWM, Fu's LeWAM and DINO-WM decode finger and joint kinematics almost perfectly (R² 0.923–0.998). Buddha WM reaches 99.3% at rank 9.8 and R² 0.574. UWM and Diffuser plan on the same frozen DINOv2 features as DINO-WM.",
     "PushT": "Buddha WM has the lowest rank and the lowest probe R² of the four, and the highest zero-hint success.",
-    "TwoRoom": "Long-horizon 100/150. DINO-WM's published 99.4% is the one result above Buddha WM (98.0%); LeWM drops to 11.3%.",
-    "Cube": "LeWAM decodes the effector and block at R² 0.991. Buddha WM decodes worse (0.867) at a tenth of LeWM's rank, and succeeds on every trial.",
-    "Puzzle 3×3": "LeWAM has 4.8× higher rank yet fails to linearly encode the nine buttons (R² −0.020 vs. 0.518) and trails by 34.0 pp.",
-    "Drawer": "Bimanual DrawerCleanup, 50/100. Buddha WM trails LeWAM in R² (0.455 vs. 0.685) and leads in zero-hint success.",
+    "TwoRoom": "Long-horizon 100/150. DINO-WM's published 99.4% is the one result above Buddha WM (98.0%); the released LeWM drops to 11.3%.",
+    "Cube": "Fu's LeWAM decodes the effector and block at R² 0.991. Buddha WM decodes worse (0.867) at a tenth of LeWM's rank, and succeeds on every trial.",
+    "Puzzle 3×3": "Fu's LeWAM has 4.8× higher rank yet fails to linearly encode the nine buttons (R² −0.020 vs. 0.518) and trails by 34.0 pp.",
+    "Drawer": "Bimanual DrawerCleanup, 50/100, one token per frame. Buddha WM trails Fu's LeWAM in R² (0.455 vs. 0.685). The released LeWAM checkpoint reaches 6.7% once its hint is removed; retrained without the hint it reaches 35.3% (Experiments table).",
   };
-  const PCOL = { "LeWM": C.lewm, "LeWAM": C.lewam, "DINO-WM": C.rose, "Buddha WM": C.buddha };
-  legend("bwm-scatter-legend", Object.entries(PCOL));
+  const PCOL = { "LeWM": C.lewm, "Fu's LeWAM": C.lewam, "DINO-WM": C.rose, "UWM": C.uwm, "Diffuser": C.diff, "Buddha WM": C.buddha };
   let curEnv = "Reacher", curX = "rank", lastPos = {};
   function drawScatter(animate) {
     const svg = $("bwm-scatter"); if (!svg) return; svg.innerHTML = "";
@@ -374,6 +389,7 @@
     el("line", { x1: m.l, x2: m.l + w, y1: m.t + h, y2: m.t + h, class: "axis" }, svg);
     el("text", { x: m.l + w / 2, y: VH - 4, "text-anchor": "middle" }, svg).textContent = isR ? (narrow ? "Linear-probe R² →" : "Mean linear-probe R² of physical state →") : (narrow ? "Effective rank →" : "Effective rank (of 192 dims) →");
     el("text", { x: 12, y: m.t + h / 2, "text-anchor": "middle", transform: `rotate(-90 12 ${m.t + h / 2})` }, svg).textContent = "Zero-hint success (%)";
+    legend("bwm-scatter-legend", PARADOX[curEnv].map(([n]) => [n, PCOL[n]]));
     const marks = [], pos = {}, pts = PARADOX[curEnv].map(([n, r, r2, sr]) => ({ n, r, r2, sr, cx: x(isR ? r2 : r), cy: y(sr) }));
     // greedy label placement: Buddha WM first, then try right/left/below/above and stacked offsets; avoid points and earlier labels
     const boxes = pts.map((p) => [p.cx - 9, p.cy - 9, p.cx + 9, p.cy + 9]), place = {};
@@ -397,7 +413,7 @@
       marks.push({ node: g, x0: p0[0], y0: p0[1], x1: cx, y1: cy });
     }
     lastPos = pos; tweenMarks(marks, animate ? 650 : 0);
-    const note = $("bwm-scatter-note"); if (note) note.textContent = ENV_NOTE[curEnv] + " LeWAM: zero-hint BPTT. DINO-WM success from the LeWAM paper.";
+    const note = $("bwm-scatter-note"); if (note) note.textContent = ENV_NOTE[curEnv] + " Probes and success use the released LeWM and Fu's LeWAM checkpoints (LeWAM as zero-hint BPTT); DINO-WM success is from the LeWAM paper. The Experiments table retrains every baseline at matched budgets.";
   }
   makeTabs("bwm-env-tabs", Object.keys(PARADOX).map((k) => ({ label: k, k })), (it) => { curEnv = it.k; drawScatter(true); });
   makeTabs("bwm-x-tabs", [{ label: "Effective rank", k: "rank" }, { label: "Linear R²", k: "r2" }], (it) => { curX = it.k; drawScatter(true); });
@@ -438,7 +454,7 @@
     };
     const TRAJ = { oracle: [[2.5, 31.3, 14.1], [5, 60.7, 14.3], [10, 77.3, 14.7], [15, 78.0, 14.5], [20, 84.7, 14.6]], lewm: [[2.5, 44.7, 18.6], [5, 61.3, 18.9], [10, 80.0, 19.3], [15, 85.3, 19.4], [20, 83.3, 19.5]] };
     const NOTE = {
-      final: "Arrows connect the frozen and trainable version of each encoder (hollow → filled), and the +5k state-supervision run on the scratch model (dashed). Both unfrozen encoders lose 4.6–6.5× rank; the Oracle gains +30.7 pp.",
+      final: "Arrows connect the frozen and trainable version of each encoder (hollow → filled), and the +5k state-supervision run on the scratch model (dashed). Both unfrozen encoders lose 4.6–6.5× rank; the Oracle gains +30.7 pp. Frozen LeWM, pretrained on action-conditioned transitions, reaches 90.7% at rank 90.5, so low rank is not what matters by itself.",
       train: "Unfreezing collapses rank within the first 2.5k steps (Oracle 94.7 → 14.1, LeWM 90.5 → 18.6) while success climbs. The unfrozen Oracle passes its frozen counterpart by step 5k.",
     };
     legend("bwm-frz-legend", [["Platonic Oracle (state-supervised)", C.lewam], ["LeWM encoder", C.lewm], ["Scratch Buddha WM", C.buddha], ["+ state supervision", SLATE]]);
@@ -688,22 +704,24 @@
   /* ---------------- comparison video player ---------------- */
   (function () {
     const v = $("bwm-video"); if (!v) return;
-    const TASKS = [["pusht", "PushT"], ["tworoom", "TwoRoom 100/150"], ["cube", "Cube"], ["puzzle", "Puzzle 3×3"], ["reacher", "Reacher"], ["drawer", "DrawerCleanup"]];
+    const ALL = [["pusht", "PushT"], ["tworoom", "TwoRoom 100/150"], ["cube", "Cube"], ["puzzle", "Puzzle 3×3"], ["reacher", "Reacher"], ["drawer", "DrawerCleanup"]];
+    let TASKS = ALL;
     const NOTES = {
       pusht: "Push the grey T onto the green target pose (50-step budget).",
-      tworoom: "Steer the red dot through the doorway to the goal at 4× the training horizon (150-step budget). LeWM drops to 11% here.",
+      tworoom: "Steer the red dot through the doorway to the goal at 4× the training horizon (150-step budget). The released LeWM drops to 11% here.",
       cube: "OGBench single-cube pick-and-place with a UR5 arm (50-step budget).",
-      puzzle: "Lights-Out 3×3: each press toggles its neighbours. The hardest task in the LeWAM benchmark.",
+      puzzle: "Lights-Out 3×3: each press toggles its neighbours. Buddha WM's widest margin over every baseline.",
       reacher: "DM-Control Reacher: bring the fingertip onto the target.",
-      drawer: "Bimanual DrawerCleanup with 22-D actions (100-step budget). Without the horizon hint LeWAM drops to 5–7%.",
+      drawer: "Bimanual DrawerCleanup with 22-D actions (100-step budget), the hardest setting for every method. The released LeWAM checkpoints solve 2% of this split once the hint is removed; retrained without it they reach 35–59%.",
     };
-    const NAMES = { buddha: "Buddha WM", lewam_plan: "LeWAM Plan", lewam_policy: "LeWAM Policy", lewm: "LeWM" };
+    const NAMES = { buddha: "Buddha WM", lewam_plan: "Fu's LeWAM Plan", lewam_policy: "Fu's LeWAM Policy", lewm: "LeWM" };
     const chips = $("bwm-chips"), note = $("bwm-vnote"), e0 = $("bwm-ep0"), e1 = $("bwm-ep1"), sp = $("bwm-speed");
     let META = [], task = "pusht", ep = 0, rate = 1;
     function load() {
       const m = META.find((x) => x.file === `compare_${task}_${ep}.mp4`); if (!m) return;
       v.poster = `${BASE}/videos/${m.poster}`; v.src = `${BASE}/videos/${m.file}`; v.playbackRate = rate; v.play().catch(() => {});
-      chips.innerHTML = Object.entries(m.result).map(([k, r]) => `<span class="bwm-chip ${r.success ? "ok" : "no"}">${r.success ? "✓" : "✗"} ${NAMES[k]} · ${r.success ? "solved in " + r.steps + " steps" : "failed"}</span>`).join("");
+      const chip = (ok, name, steps) => `<span class="bwm-chip ${ok ? "ok" : "no"}">${ok ? "✓" : "✗"} ${name} · ${ok ? "solved in " + steps + " steps" : "failed"}</span>`;
+      chips.innerHTML = Object.entries(m.result).map(([k, r]) => chip(r.success, NAMES[k], r.steps)).join("");
       note.textContent = `${NOTES[task]} Held-out episode #${m.episode_id}, seed 42.`;
       e0.setAttribute("aria-pressed", ep === 0); e1.setAttribute("aria-pressed", ep === 1);
       document.querySelectorAll(".bwm-gallery button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.task === task));
@@ -712,78 +730,101 @@
     e0.onclick = () => { ep = 0; load(); }; e1.onclick = () => { ep = 1; load(); };
     sp.onclick = () => { rate = rate === 1 ? 0.5 : rate === 0.5 ? 2 : 1; sp.textContent = rate + "×"; v.playbackRate = rate; };
     const gal = $("bwm-gallery");
-    if (gal) gal.innerHTML = TASKS.map(([k, l]) => `<button type="button" data-task="${k}" aria-pressed="false"><img src="${BASE}/videos/compare_${k}_0.jpg" alt="${l} comparison" loading="lazy"><span>${l}</span></button>`).join("");
-    if (gal) gal.querySelectorAll("button").forEach((b) => (b.onclick = () => { selectTask(b.dataset.task); $("bwm-video").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); }));
-    fetch(`${BASE}/videos/compare_meta.json`).then((r) => r.json()).then((j) => { META = j; makeTabs("bwm-task-tabs", TASKS.map(([k, l]) => ({ label: l, k })), (it) => { task = it.k; ep = 0; load(); }); });
+    fetch(`${BASE}/videos/compare_meta.json`).then((r) => r.json()).then((j) => {
+      META = j; TASKS = ALL.filter(([k]) => META.some((x) => x.task === k));
+      if (gal) gal.innerHTML = TASKS.map(([k, l]) => `<button type="button" data-task="${k}" aria-pressed="false"><img src="${BASE}/videos/compare_${k}_0.jpg" alt="${l} comparison" loading="lazy"><span>${l}</span></button>`).join("");
+      if (gal) gal.querySelectorAll("button").forEach((b) => (b.onclick = () => { selectTask(b.dataset.task); $("bwm-video").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); }));
+      makeTabs("bwm-task-tabs", TASKS.map(([k, l]) => ({ label: l, k })), (it) => { task = it.k; ep = 0; load(); });
+    });
   })();
 
   /* ---------------- multi-env bars + table ---------------- */
   (function () {
     const svg = $("bwm-bars"); if (!svg) return;
-    const M = [["LeWM (CEM)", C.lewm], ["LeWAM Policy", C.rose], ["LeWAM Plan (BPTT)", C.lewam], ["Buddha WM", C.buddha]];
-    const R = [
-      ["PushT", "25/50", [[89.3, "26.2s"], [58.0, "5.1s"], [82.7, "17.7s"], [95.3, "5.9s"]]],
-      ["TwoRoom", "25/50", [[90.7, "22.4s"], [98.0, "3.2s"], [99.3, "11.9s"], [100.0, "3.2s"]]],
-      ["TwoRoom", "100/150", [[11.3, "112.6s"], [79.3, "11.0s"], [95.3, "100.8s"], [98.0, "12.6s"]]],
-      ["Cube", "25/50", [[55.3, "57.5s"], [90.0, "30.4s"], [92.7, "38.2s"], [100.0, "30.3s"]]],
-      ["Puzzle 3×3", "25/50", [[15.6, "†"], [63.3, "8.6s"], [62.0, "25.6s"], [96.0, "8.3s"]]],
-      ["Reacher", "25/50", [[88.0, "31.3s"], [91.3, "5.2s"], [88.7, "20.3s"], [99.3, "7.7s"]]],
-      ["DrawerCleanup", "50/100", [[12.4, "†"], [5.3, "371.9s"], [6.7, "458.6s"], [46.7, "322.1s"]]],
+    // column order of the paper's main table; hint: 0 = zero-hint, 1 = oracle remaining-horizon hint
+    const M = [
+      ["LeWM (CEM)", C.lewm, 0], ["Fu's LeWAM Policy", C.rose, 0], ["Fu's LeWAM Plan (BPTT)", C.lewam, 0], ["Hegde's LeWAM (steering)", C.hegde, 0],
+      ["DINOv2 UWM", C.uwm, 0], ["DINOv2 Diffuser", C.diff, 0], ["Buddha WM", C.buddha, 0],
+      ["Fu's LeWAM Plan + hint", C.lewam, 1], ["Buddha WM + hint", C.buddha, 1],
     ];
-    legend("bwm-bar-legend", M);
+    // [benchmark, offset/budget, [mean SR %, population SD, seconds per 50 episodes] per method]
+    const R = [
+      ["PushT", "25/50", [[79.3, 7.4, 25.8], [77.3, 6.2, 6.8], [78.7, 6.8, 23.0], [59.3, 6.8, 15.5], [81.3, 5.7, 5.9], [88.7, 0.9, 6.2], [95.3, 2.5, 5.9], [83.3, 6.8, 13.6], [96.0, 1.6, 5.7]]],
+      ["TwoRoom", "25/50", [[84.0, 4.3, 24.9], [94.7, 0.9, 4.8], [100.0, 0.0, 11.4], [94.0, 3.3, 12.8], [98.0, 0.0, 6.0], [100.0, 0.0, 3.6], [100.0, 0.0, 3.2], [99.3, 0.9, 9.0], [100.0, 0.0, 2.9]]],
+      ["TwoRoom", "100/150", [[8.0, 1.6, 117.8], [96.7, 4.7, 13.6], [98.7, 1.9, 37.6], [93.3, 2.5, 36.1], [85.3, 6.8, 22.7], [93.3, 2.5, 11.3], [98.0, 2.8, 12.6], [98.7, 0.9, 87.1], [94.7, 2.5, 12.3]]],
+      ["Cube", "25/50", [[40.7, 4.7, 58.8], [52.7, 1.9, 28.4], [54.7, 2.5, 45.2], [62.7, 4.7, 47.1], [98.0, 1.6, 27.0], [99.3, 0.9, 27.8], [100.0, 0.0, 30.3], [81.3, 6.2, 35.8], [100.0, 0.0, 32.3]]],
+      ["Puzzle 3×3", "25/50", [[16.0, 1.6, 42.3], [39.3, 7.4, 13.6], [46.0, 4.3, 29.4], [64.7, 5.0, 22.4], [70.7, 7.7, 9.6], [80.7, 7.4, 14.6], [96.0, 4.3, 8.3], [52.7, 5.0, 18.0], [96.0, 4.3, 8.2]]],
+      ["Reacher", "25/50", [[76.7, 0.9, 35.1], [24.7, 6.2, 13.4], [24.0, 6.5, 30.1], [97.3, 2.5, 16.1], [64.0, 4.9, 6.9], [83.3, 6.6, 8.7], [99.3, 0.9, 7.7], [98.0, 1.6, 14.4], [99.3, 0.9, 5.6]]],
+      ["DrawerCleanup", "50/100", [[6.7, 3.4, 417.6], [58.7, 0.9, 341.7], [35.3, 5.2, 389.1], [14.7, 3.4, 419.3], [41.3, 1.9, 304.9], [50.7, 5.0, 284.5], [47.3, 0.9, 313.9], [56.7, 4.7, 369.3], [61.3, 6.6, 305.6]]],
+      ["Mean", "7 settings", [[44.5, null, 103.2], [63.4, null, 60.3], [62.5, null, 80.8], [69.4, null, 81.3], [76.9, null, 54.7], [85.1, null, 51.0], [90.8, null, 54.6], [81.4, null, 78.2], [92.5, null, 53.2]]],
+    ];
+    const NZ = 7; // the first seven columns are zero-hint
     const tb = $("bwm-res-table");
-    if (tb) tb.innerHTML = R.map(([n, o, vals]) => { const mx = Math.max(...vals.map((v) => v[0])); return `<tr><td>${n} <small>${o}</small></td>` + vals.map(([s, t]) => `<td class="${s === mx ? "best" : ""}">${s.toFixed(1)}<small>${t === "†" ? "†" : "(" + t + ")"}</small></td>`).join("") + "</tr>"; }).join("");
-    let shown = reduce;
+    if (tb) tb.innerHTML = R.map(([n, o, vals], ri) => {
+      const mx = Math.max(...vals.slice(0, NZ).map((v) => v[0])), mean = ri === R.length - 1;
+      return `<tr class="${mean ? "mean" : ""}"><td>${n} <small>${o}</small></td>` + vals.map(([s, sd, t], j) => `<td class="${j < NZ && s === mx ? "best" : ""}${j === NZ ? " sep" : ""}">${s.toFixed(1)}${sd === null ? "" : `<small class="sd">±${sd.toFixed(1)}</small>`}<small>${t.toFixed(1)}s</small></td>`).join("") + "</tr>";
+    }).join("");
+    let shown = reduce, hint = 0;
     const draw = () => {
     svg.innerHTML = "";
-    const VW = fitW(svg, 300, 900), narrow = VW < 520; svg.setAttribute("viewBox", `0 0 ${VW} 540`);
-    const m = { l: narrow ? 100 : 130, r: 52, t: 10 }, w = VW - m.l - m.r, gh = 74, bh = 14, gap = 2, x = (v) => m.l + (v / 100) * w;
-    for (let v = 0; v <= 100; v += 25) { el("line", { x1: x(v), x2: x(v), y1: m.t, y2: m.t + R.length * gh - 10, class: "gridl" }, svg); el("text", { x: x(v), y: m.t + R.length * gh + 8, "text-anchor": "middle" }, svg).textContent = v + "%"; }
+    const cols = M.map((mm, j) => j).filter((j) => M[j][2] === hint);
+    legend("bwm-bar-legend", cols.map((j) => [M[j][0], M[j][1]]));
+    const bh = hint ? 16 : 10, gap = 2, gh = cols.length * (bh + gap) + 18, VH = R.length * gh + 34;
+    const VW = fitW(svg, 300, 900), narrow = VW < 520; svg.setAttribute("viewBox", `0 0 ${VW} ${VH}`);
+    const m = { l: narrow ? 112 : 136, r: 50, t: 10 }, w = VW - m.l - m.r, x = (v) => m.l + (v / 100) * w;
+    for (let v = 0; v <= 100; v += 25) { el("line", { x1: x(v), x2: x(v), y1: m.t, y2: m.t + R.length * gh - 8, class: "gridl" }, svg); el("text", { x: x(v), y: m.t + R.length * gh + 10, "text-anchor": "middle" }, svg).textContent = v + "%"; }
     R.forEach(([n, o, vals], i) => {
-      const y0 = m.t + i * gh;
-      const t1 = el("text", { x: m.l - 12, y: y0 + 28, "text-anchor": "end" }, svg); t1.textContent = n; t1.style.fill = C.ink; t1.style.fontWeight = 700; t1.style.fontSize = "13px";
-      el("text", { x: m.l - 12, y: y0 + 44, "text-anchor": "end" }, svg).textContent = o;
-      vals.forEach(([s, t], j) => {
-        const g = el("g", {}, svg), yy = y0 + j * (bh + gap), wd = Math.max(2, x(s) - m.l);
-        const r = el("rect", { x: m.l, y: yy, width: shown ? wd : 0, height: bh, rx: 4, fill: M[j][1] }, g); r.dataset.w = wd;
-        if (j === 3) { const lt = el("text", { x: x(s) + 6, y: yy + bh - 2 }, g); lt.textContent = s.toFixed(1) + "%"; lt.style.fill = C.ink; lt.style.fontWeight = 800; }
+      const y0 = m.t + i * gh, mid = y0 + (cols.length * (bh + gap)) / 2, mean = i === R.length - 1;
+      if (mean) el("line", { x1: 0, x2: VW, y1: y0 - 9, y2: y0 - 9, class: "axis" }, svg);
+      const t1 = el("text", { x: m.l - 12, y: mid - 2, "text-anchor": "end" }, svg); t1.textContent = n; t1.style.fill = C.ink; t1.style.fontWeight = 700; t1.style.fontSize = narrow ? "12px" : "13px";
+      el("text", { x: m.l - 12, y: mid + 14, "text-anchor": "end" }, svg).textContent = o;
+      cols.forEach((j, k) => {
+        const [s, sd, t] = vals[j], isB = M[j][0].startsWith("Buddha"), g = el("g", {}, svg), yy = y0 + k * (bh + gap), wd = Math.max(2, x(s) - m.l);
+        const r = el("rect", { x: m.l, y: yy, width: shown ? wd : 0, height: bh, rx: 3, fill: M[j][1] }, g); r.dataset.w = wd;
+        if (isB || hint) { const lt = el("text", { x: x(s) + 6, y: yy + bh / 2 + 4 }, g); lt.textContent = s.toFixed(1) + "%"; lt.style.fill = isB ? C.ink : C.ink2; lt.style.fontWeight = isB ? 800 : 500; if (!hint) lt.style.fontSize = "11px"; }
         el("rect", { x: m.l, y: yy - 1, width: w, height: bh + 2, fill: "transparent" }, g);
-        hover(g, `<b>${M[j][0]}</b><br>${n} ${o}: ${s.toFixed(1)}%${t === "†" ? "<br>10-seed score from the LeWAM paper" : "<br>" + t + " per 50 episodes"}`);
+        hover(g, `<b>${M[j][0]}</b><br>${n} ${o}: ${s.toFixed(1)}%${sd === null ? "" : " ± " + sd.toFixed(1)}<br>${t.toFixed(1)}s per 50 episodes${mean ? " (mean)" : ""}`);
       });
     });
     };
-    draw(); redraws.push(draw);
-    onVisible(svg, () => { shown = true; svg.querySelectorAll("rect[data-w]").forEach((r, i) => { r.style.transition = `width .9s ${i * 25}ms cubic-bezier(.2,.7,.2,1)`; r.setAttribute("width", r.dataset.w); }); }, 0.15);
+    makeTabs("bwm-bars-tabs", [{ label: "Zero-hint", k: 0 }, { label: "Oracle hint", k: 1 }], (it) => { hint = it.k; draw(); });
+    if (!$("bwm-bars-tabs")) draw();
+    redraws.push(draw);
+    onVisible(svg, () => { shown = true; svg.querySelectorAll("rect[data-w]").forEach((r, i) => { r.style.transition = `width .9s ${i * 14}ms cubic-bezier(.2,.7,.2,1)`; r.setAttribute("width", r.dataset.w); }); }, 0.1);
   })();
 
   /* ---------------- OOD horizon lines ---------------- */
   (function () {
-    const S = [["LeWM (CEM)", C.lewm], ["LeWAM Policy", C.rose], ["LeWAM Plan (BPTT)", C.lewam], ["Buddha WM", C.buddha]];
-    legend("bwm-ood-legend", S);
+    // name, colour, short end label, narrow end label, dashed
+    const S = [["Official LeWM (CEM)", C.lewm, "LeWM", "LeWM"], ["Fu's LeWAM Policy", C.rose, "LeWAM Policy", "Policy"], ["Fu's LeWAM Plan (BPTT)", C.lewam, "LeWAM Plan", "Plan"],
+      ["Buddha WM, Static RoPE", C.world, "Static RoPE", "Static", true], ["Buddha WM", C.buddha, "Buddha WM", "Buddha"]];
+    legend("bwm-ood-legend", S.map(([n, c]) => [n, c]));
+    // series: [index into S, success per horizon]
     function line(id, xs, xl, series, instant) {
       const svg = $(id); if (!svg) return;
       svg.innerHTML = "";
       const VW = fitW(svg, 280, 560), narrow = VW < 420; svg.setAttribute("viewBox", `0 0 ${VW} 320`);
-      const m = { l: 40, r: narrow ? 84 : 100, t: 14, b: 36 }, w = VW - m.l - m.r, h = 320 - m.t - m.b;
+      const m = { l: 40, r: narrow ? 84 : 124, t: 14, b: 36 }, w = VW - m.l - m.r, h = 320 - m.t - m.b;
       const x = (v) => m.l + ((v - xs[0]) / (xs[xs.length - 1] - xs[0])) * w, y = (v) => m.t + h - (v / 100) * h;
       for (let v = 0; v <= 100; v += 25) { el("line", { x1: m.l, x2: m.l + w, y1: y(v), y2: y(v), class: "gridl" }, svg); el("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" }, svg).textContent = v; }
       xs.forEach((v, i) => (el("text", { x: x(v), y: m.t + h + 18, "text-anchor": "middle" }, svg).textContent = xl[i]));
       el("text", { x: m.l + w / 2, y: 318, "text-anchor": "middle" }, svg).textContent = "goal horizon (× training)";
       const ends = [];
-      series.forEach((ys, si) => {
-        const col = S[si][1], isB = si === 3;
+      series.forEach(([si, ys]) => {
+        const [name, col, short, tiny, dashed] = S[si], isB = name === "Buddha WM";
         const p = el("path", { d: ys.map((v, i) => (i ? "L" : "M") + x(xs[i]) + " " + y(v)).join(" "), fill: "none", stroke: col, "stroke-width": isB ? 3 : 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
-        if (!reduce && !instant) { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; p.style.transition = "stroke-dashoffset 1.6s cubic-bezier(.2,.7,.2,1)"; p.dataset.anim = 1; }
-        ys.forEach((v, i) => { const g = el("g", {}, svg); el("circle", { cx: x(xs[i]), cy: y(v), r: isB ? 5 : 4, fill: col, stroke: "#fff", "stroke-width": 2 }, g); el("circle", { cx: x(xs[i]), cy: y(v), r: 12, fill: "transparent" }, g); hover(g, `<b>${S[si][0]}</b><br>${xl[i]} horizon: ${v}%`); });
-        ends.push({ y: y(ys[ys.length - 1]), v: ys[ys.length - 1], n: narrow ? ["LeWM", "Policy", "Plan", "Buddha"][si] : S[si][0].split(" (")[0], isB });
+        if (dashed) p.setAttribute("stroke-dasharray", "2 5");
+        else if (!reduce && !instant) { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; p.style.transition = "stroke-dashoffset 1.6s cubic-bezier(.2,.7,.2,1)"; p.dataset.anim = 1; }
+        ys.forEach((v, i) => { const g = el("g", {}, svg); el("circle", { cx: x(xs[i]), cy: y(v), r: isB ? 5 : 4, fill: col, stroke: "#fff", "stroke-width": 2 }, g); el("circle", { cx: x(xs[i]), cy: y(v), r: 12, fill: "transparent" }, g); hover(g, `<b>${name}</b><br>${xl[i]} horizon: ${v.toFixed(1)}%`); });
+        ends.push({ y: y(ys[ys.length - 1]), v: ys[ys.length - 1], n: narrow ? tiny : short, isB });
       });
       ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
-      ends.forEach((e) => { const t = el("text", { x: m.l + w + 8, y: e.y + 4 }, svg); t.textContent = e.v + "% " + e.n; t.style.fill = e.isB ? C.ink : C.ink2; t.style.fontWeight = e.isB ? 800 : 400; t.style.fontSize = "11px"; });
+      ends.forEach((e) => { const t = el("text", { x: m.l + w + 8, y: e.y + 4 }, svg); t.textContent = e.v.toFixed(1) + "% " + e.n; t.style.fill = e.isB ? C.ink : C.ink2; t.style.fontWeight = e.isB ? 800 : 400; t.style.fontSize = "11px"; });
       onVisible(svg, () => svg.querySelectorAll("path[data-anim]").forEach((p) => (p.style.strokeDashoffset = 0)), 0.3);
     }
     const drawAll = (instant) => {
-      line("bwm-ood-pusht", [0.4, 1.0, 1.6, 2.4], ["0.4×", "1.0×", "1.6×", "2.4×"], [[82.0, 88.0, 61.3, 28.0], [90.0, 58.7, 34.7, 14.0], [96.7, 79.3, 70.0, 41.3], [96.7, 95.3, 82.0, 50.0]], instant);
-      line("bwm-ood-two", [1, 2, 3, 4], ["1×", "2×", "3×", "4×"], [[90.7, 52.0, 33.3, 11.3], [98.0, 92.0, 80.7, 79.3], [99.3, 98.0, 96.0, 95.3], [100.0, 100.0, 99.3, 98.0]], instant);
+      line("bwm-ood-pusht", [0.4, 1.0, 1.6, 2.4], ["0.4×", "1.0×", "1.6×", "2.4×"], [[0, [82.0, 88.0, 61.3, 28.0]], [1, [90.0, 58.7, 34.7, 14.0]], [2, [96.7, 79.3, 70.0, 41.3]], [4, [96.7, 95.3, 82.0, 50.0]]], instant);
+      line("bwm-ood-two", [1, 2, 3, 4], ["1×", "2×", "3×", "4×"], [[0, [90.7, 52.0, 33.3, 11.3]], [1, [98.0, 92.0, 80.7, 79.3]], [2, [99.3, 98.0, 96.0, 95.3]], [3, [100.0, 98.7, 95.3, 90.7]], [4, [100.0, 100.0, 99.3, 98.0]]], instant);
     };
     drawAll(false); redraws.push(() => drawAll(true));
   })();
