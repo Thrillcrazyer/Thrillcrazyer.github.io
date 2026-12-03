@@ -4,8 +4,8 @@ permalink: /BuddhaWM
 show_in_blog: true
 description: "Buddha WM is an end-to-end relational world-action model that plans by bidirectional completion instead of search."
 title: "Buddha WM: From Platonic Essence to Dependent Origination in World-Action Models"
-authors: "Taekhyun Park<sup>1</sup> and Hyerim Bae<sup>2†</sup>"
-affiliations: "<sup>1</sup>Department of Data Science, Pusan National University, Busan, South Korea, <br><sup>2</sup>Department of Industrial Engineering, Pusan National University, Busan, South Korea<br><sup>†</sup>Corresponding author"
+authors: "Taekhyun Park<sup>1</sup>, Minseop Kim<sup>2</sup>, Sunghyun Sim<sup>3</sup> and Hyerim Bae<sup>2†</sup>"
+affiliations: "<sup>1</sup>Department of Data Science, The Graduate School of Data Science, Pusan National University, Busan, Republic of Korea<br><sup>2</sup>Department of Industrial Engineering, Pusan National University, Busan, Republic of Korea<br><sup>3</sup>Department of AI Convergence Engineering, Changwon National University, Changwon, Republic of Korea<br><sup>†</sup>Corresponding author"
 # paper: https://arxiv.org/abs/XXXX.XXXXX
 code: https://github.com/Thrillcrazyer/BuddhaWM
 huggingface: https://huggingface.co/collections/Thrillcrazyer/buddhawm
@@ -320,7 +320,7 @@ Visual world models often assume a <em>Platonic</em> premise: recovering an acti
 <pre id="bwm-bibtex">@article{park2026buddhawm,
   title   = {Buddha WM: From Platonic Essence to Dependent Origination
              in World-Action Models},
-  author  = {Park, Taekhyun and Bae, Hyerim},
+  author  = {Park, Taekhyun and Kim, Minseop and Sim, Sunghyun and Bae, Hyerim},
   year    = {2026}
 }</pre>
 </div>
