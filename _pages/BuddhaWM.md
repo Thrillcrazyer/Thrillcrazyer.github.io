@@ -258,6 +258,25 @@ Visual world models often assume a <em>Platonic</em> premise: recovering an acti
 </div>
 <div class="bwm-gallery" id="bwm-gallery"></div>
 
+## Where Does the Encoder Look?
+
+<p class="lead">Live spatial focus on the same held-out episode across every benchmark. LeWM and Buddha WM train the <em>exact same</em> ViT-Tiny from scratch, Fu's LeWAM uses ResNet-18 with 32 spatial-softmax keypoints, and DINO-WM uses frozen DINOv2-S. Switch between architecture-agnostic <b>Causal Occlusion</b> (how much masking each 14×14 patch shifts the world latent <span class="mono">W</span>) and <b>Native Attention</b> (last-layer ViT <span class="mono">[CLS]</span>→patch maps and LeWAM's 32 keypoints).</p>
+
+<div class="bwm-player">
+  <div class="bwm-row">
+    <div class="bwm-tabs" role="tablist" id="bwm-focus-tabs"></div>
+    <div class="bwm-ctrl">
+      <button type="button" id="bwm-focus-occ" aria-pressed="true">Causal Occlusion</button>
+      <button type="button" id="bwm-focus-attn" aria-pressed="false">Native Attention</button>
+      <button type="button" id="bwm-focus-speed" aria-label="Playback speed">1×</button>
+    </div>
+  </div>
+  <div class="vwrap"><video id="bwm-focus-video" muted loop playsinline autoplay preload="auto"></video></div>
+  <div class="bwm-chips" id="bwm-focus-chips"></div>
+  <p class="note" id="bwm-focus-note"></p>
+</div>
+<div class="bwm-gallery" id="bwm-focus-gallery"></div>
+
 # Experiments
 
 <p class="lead">Six environments, seven settings, three evaluation seeds (150 episodes per setting). Every baseline is retrained on Buddha WM's datasets, leakage-free splits and frame budgets. In the zero-hint setting a planner sees only the current and goal images; Buddha WM uses one fixed inference mode everywhere.</p>

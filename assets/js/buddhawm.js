@@ -724,7 +724,7 @@
       chips.innerHTML = Object.entries(m.result).map(([k, r]) => chip(r.success, NAMES[k], r.steps)).join("");
       note.textContent = `${NOTES[task]} Held-out episode #${m.episode_id}, seed 42.`;
       e0.setAttribute("aria-pressed", ep === 0); e1.setAttribute("aria-pressed", ep === 1);
-      document.querySelectorAll(".bwm-gallery button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.task === task));
+      if (gal) gal.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.task === task));
     }
     function selectTask(k) { task = k; ep = 0; const tb = [...document.querySelectorAll("#bwm-task-tabs .bwm-tab")]; tb.forEach((b, i) => b.setAttribute("aria-selected", TASKS[i][0] === k)); load(); }
     e0.onclick = () => { ep = 0; load(); }; e1.onclick = () => { ep = 1; load(); };
@@ -735,6 +735,48 @@
       if (gal) gal.innerHTML = TASKS.map(([k, l]) => `<button type="button" data-task="${k}" aria-pressed="false"><img src="${BASE}/videos/compare_${k}_0.jpg" alt="${l} comparison" loading="lazy"><span>${l}</span></button>`).join("");
       if (gal) gal.querySelectorAll("button").forEach((b) => (b.onclick = () => { selectTask(b.dataset.task); $("bwm-video").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); }));
       makeTabs("bwm-task-tabs", TASKS.map(([k, l]) => ({ label: l, k })), (it) => { task = it.k; ep = 0; load(); });
+    });
+  })();
+
+  /* ---------------- encoder visual focus video player ---------------- */
+  (function () {
+    const v = $("bwm-focus-video"); if (!v) return;
+    const NOTES = {
+      cube: "Buddha WM surgically tracks only the red cube and purple gripper across approach, grasp, lift, and release (50.9% occlusion mass, 2.17× enrichment — #1 of all 4 models), while LeWM/LeWAM leak onto the floor and DINO-WM stares at the static upper arm.",
+      tworoom: "Using the exact same ViT-Tiny as LeWM, Buddha WM eliminates room-wide floor noise and locks onto the red agent and doorway (20.2× Last-CLS enrichment, 65.8% mass on a 3.3% dot).",
+      drawer: "22-DoF bimanual manipulation: Buddha WM shifts its causal spotlight dynamically from the wooden drawer handle → handle + fingers + mug → mug inside the drawer (2.47× occlusion, 3.80× Jacobian), while Fu's LeWAM spikes on the empty white tabletop.",
+      puzzle: "Buddha WM completely ignores the shiny upper cylindrical robot forearm (where DINO-WM concentrates) and tracks each pressed button and gripper contact point directly.",
+      pusht: "In Native Attention (click button above), LeWM ignores the static green target T while Buddha WM binds both the green target T and the moving grey block + blue agent.",
+      reacher: "Buddha WM pinpoints the shoulder pivot and elbow hinge — the exact two actuated joints — instead of leaking onto off-arm background blobs (LeWM) or tracing static rod pixels (DINO-WM).",
+    };
+    const NAMES = { buddhawm: "Buddha WM", lewm: "LeWM", lewam: "Fu's LeWAM", dinowm: "DINO-WM" };
+    const chips = $("bwm-focus-chips"), note = $("bwm-focus-note");
+    const bOcc = $("bwm-focus-occ"), bAttn = $("bwm-focus-attn"), sp = $("bwm-focus-speed"), gal = $("bwm-focus-gallery");
+    let META = [], task = "cube", mode = "occ", rate = 1;
+    function load() {
+      const m = META.find((x) => x.task === task); if (!m) return;
+      const clip = m[mode];
+      v.poster = `${BASE}/videos/${clip.poster}`; v.src = `${BASE}/videos/${clip.file}`; v.playbackRate = rate; v.play().catch(() => {});
+      const vals = m.models.map((k) => {
+        const mt = m.metrics[k];
+        if (mode === "occ") return [k, mt.occ_enr, `${mt.occ_enr.toFixed(2)}× fg (${mt.occ_fg.toFixed(1)}%)`];
+        if (mt.cls_enr !== null && mt.cls_enr !== undefined) return [k, mt.cls_enr, `${mt.cls_enr.toFixed(2)}× Last-CLS`];
+        return [k, -1, "32 Spatial-KP"];
+      });
+      const best = Math.max(...vals.map((x) => x[1]));
+      chips.innerHTML = vals.map(([k, val, txt]) => `<span class="bwm-chip ${k === "buddhawm" && val >= best - 1e-6 ? "ok" : ""}">${NAMES[k]} · ${txt}</span>`).join("");
+      note.textContent = `${NOTES[task]} Held-out episode #${m.episode_id} (${clip.frames} frames; enrichment averaged over 100 held-out frames/task).`;
+      bOcc.setAttribute("aria-pressed", mode === "occ"); bAttn.setAttribute("aria-pressed", mode === "attn");
+      if (gal) gal.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.task === task));
+    }
+    function selectTask(k) { task = k; const tb = [...document.querySelectorAll("#bwm-focus-tabs .bwm-tab")]; tb.forEach((b, i) => b.setAttribute("aria-selected", META[i].task === k)); load(); }
+    bOcc.onclick = () => { mode = "occ"; load(); }; bAttn.onclick = () => { mode = "attn"; load(); };
+    sp.onclick = () => { rate = rate === 1 ? 0.5 : rate === 0.5 ? 2 : 1; sp.textContent = rate + "×"; v.playbackRate = rate; };
+    fetch(`${BASE}/videos/focus_meta.json`).then((r) => r.json()).then((j) => {
+      META = j;
+      if (gal) gal.innerHTML = META.map((m) => `<button type="button" data-task="${m.task}" aria-pressed="false"><img src="${BASE}/videos/${m.occ.poster}" alt="${m.label} encoder focus" loading="lazy"><span>${m.label}</span></button>`).join("");
+      if (gal) gal.querySelectorAll("button").forEach((b) => (b.onclick = () => { selectTask(b.dataset.task); $("bwm-focus-video").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); }));
+      makeTabs("bwm-focus-tabs", META.map((m) => ({ label: m.label, k: m.task })), (it) => { task = it.k; load(); });
     });
   })();
 

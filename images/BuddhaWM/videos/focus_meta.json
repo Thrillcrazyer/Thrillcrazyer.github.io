@@ -1,0 +1,272 @@
+[
+  {
+    "task": "cube",
+    "label": "Cube",
+    "episode_id": 3908,
+    "models": [
+      "buddhawm",
+      "lewm",
+      "lewam",
+      "dinowm"
+    ],
+    "occ": {
+      "file": "focus_cube_occ.mp4",
+      "poster": "focus_cube_occ.jpg",
+      "frames": 44,
+      "width": 1188,
+      "height": 316
+    },
+    "attn": {
+      "file": "focus_cube_attn.mp4",
+      "poster": "focus_cube_attn.jpg",
+      "frames": 44,
+      "width": 1188,
+      "height": 316
+    },
+    "metrics": {
+      "buddhawm": {
+        "occ_enr": 2.17,
+        "occ_fg": 50.9,
+        "cls_enr": 0.8
+      },
+      "lewm": {
+        "occ_enr": 1.54,
+        "occ_fg": 37.2,
+        "cls_enr": 1.59
+      },
+      "lewam": {
+        "occ_enr": 1.67,
+        "occ_fg": 39.7,
+        "cls_enr": null
+      },
+      "dinowm": {
+        "occ_enr": 1.85,
+        "occ_fg": 43.2,
+        "cls_enr": 2.71
+      }
+    }
+  },
+  {
+    "task": "tworoom",
+    "label": "TwoRoom",
+    "episode_id": 7505,
+    "models": [
+      "buddhawm",
+      "lewm",
+      "lewam",
+      "dinowm"
+    ],
+    "occ": {
+      "file": "focus_tworoom_occ.mp4",
+      "poster": "focus_tworoom_occ.jpg",
+      "frames": 44,
+      "width": 1188,
+      "height": 316
+    },
+    "attn": {
+      "file": "focus_tworoom_attn.mp4",
+      "poster": "focus_tworoom_attn.jpg",
+      "frames": 44,
+      "width": 1188,
+      "height": 316
+    },
+    "metrics": {
+      "buddhawm": {
+        "occ_enr": 2.54,
+        "occ_fg": 8.2,
+        "cls_enr": 20.22
+      },
+      "lewm": {
+        "occ_enr": 1.54,
+        "occ_fg": 5.0,
+        "cls_enr": 15.76
+      },
+      "lewam": {
+        "occ_enr": 11.14,
+        "occ_fg": 36.2,
+        "cls_enr": null
+      },
+      "dinowm": {
+        "occ_enr": 1.54,
+        "occ_fg": 5.0,
+        "cls_enr": 6.02
+      }
+    }
+  },
+  {
+    "task": "drawer",
+    "label": "DrawerCleanup",
+    "episode_id": 151,
+    "models": [
+      "buddhawm",
+      "lewam",
+      "dinowm"
+    ],
+    "occ": {
+      "file": "focus_drawer_occ.mp4",
+      "poster": "focus_drawer_occ.jpg",
+      "frames": 44,
+      "width": 954,
+      "height": 316
+    },
+    "attn": {
+      "file": "focus_drawer_attn.mp4",
+      "poster": "focus_drawer_attn.jpg",
+      "frames": 44,
+      "width": 954,
+      "height": 316
+    },
+    "metrics": {
+      "buddhawm": {
+        "occ_enr": 2.47,
+        "occ_fg": 46.3,
+        "cls_enr": 0.97
+      },
+      "lewam": {
+        "occ_enr": 1.17,
+        "occ_fg": 24.3,
+        "cls_enr": null
+      },
+      "dinowm": {
+        "occ_enr": 1.38,
+        "occ_fg": 29.0,
+        "cls_enr": 2.96
+      }
+    }
+  },
+  {
+    "task": "puzzle",
+    "label": "Puzzle 3\u00d73",
+    "episode_id": 6737,
+    "models": [
+      "buddhawm",
+      "lewam",
+      "dinowm"
+    ],
+    "occ": {
+      "file": "focus_puzzle_occ.mp4",
+      "poster": "focus_puzzle_occ.jpg",
+      "frames": 44,
+      "width": 954,
+      "height": 316
+    },
+    "attn": {
+      "file": "focus_puzzle_attn.mp4",
+      "poster": "focus_puzzle_attn.jpg",
+      "frames": 44,
+      "width": 954,
+      "height": 316
+    },
+    "metrics": {
+      "buddhawm": {
+        "occ_enr": 1.95,
+        "occ_fg": 51.9,
+        "cls_enr": 1.49
+      },
+      "lewam": {
+        "occ_enr": 2.15,
+        "occ_fg": 56.4,
+        "cls_enr": null
+      },
+      "dinowm": {
+        "occ_enr": 1.61,
+        "occ_fg": 42.9,
+        "cls_enr": 2.59
+      }
+    }
+  },
+  {
+    "task": "pusht",
+    "label": "PushT",
+    "episode_id": 14327,
+    "models": [
+      "buddhawm",
+      "lewm",
+      "lewam",
+      "dinowm"
+    ],
+    "occ": {
+      "file": "focus_pusht_occ.mp4",
+      "poster": "focus_pusht_occ.jpg",
+      "frames": 44,
+      "width": 1188,
+      "height": 316
+    },
+    "attn": {
+      "file": "focus_pusht_attn.mp4",
+      "poster": "focus_pusht_attn.jpg",
+      "frames": 44,
+      "width": 1188,
+      "height": 316
+    },
+    "metrics": {
+      "buddhawm": {
+        "occ_enr": 1.67,
+        "occ_fg": 11.7,
+        "cls_enr": 6.16
+      },
+      "lewm": {
+        "occ_enr": 8.43,
+        "occ_fg": 57.1,
+        "cls_enr": 11.76
+      },
+      "lewam": {
+        "occ_enr": 10.82,
+        "occ_fg": 73.3,
+        "cls_enr": null
+      },
+      "dinowm": {
+        "occ_enr": 1.96,
+        "occ_fg": 13.4,
+        "cls_enr": 5.02
+      }
+    }
+  },
+  {
+    "task": "reacher",
+    "label": "Reacher",
+    "episode_id": 748,
+    "models": [
+      "buddhawm",
+      "lewm",
+      "lewam",
+      "dinowm"
+    ],
+    "occ": {
+      "file": "focus_reacher_occ.mp4",
+      "poster": "focus_reacher_occ.jpg",
+      "frames": 44,
+      "width": 1188,
+      "height": 316
+    },
+    "attn": {
+      "file": "focus_reacher_attn.mp4",
+      "poster": "focus_reacher_attn.jpg",
+      "frames": 44,
+      "width": 1188,
+      "height": 316
+    },
+    "metrics": {
+      "buddhawm": {
+        "occ_enr": 1.76,
+        "occ_fg": 6.4,
+        "cls_enr": 3.18
+      },
+      "lewm": {
+        "occ_enr": 4.44,
+        "occ_fg": 16.0,
+        "cls_enr": 3.62
+      },
+      "lewam": {
+        "occ_enr": 11.86,
+        "occ_fg": 42.1,
+        "cls_enr": null
+      },
+      "dinowm": {
+        "occ_enr": 2.02,
+        "occ_fg": 7.3,
+        "cls_enr": 5.54
+      }
+    }
+  }
+]
