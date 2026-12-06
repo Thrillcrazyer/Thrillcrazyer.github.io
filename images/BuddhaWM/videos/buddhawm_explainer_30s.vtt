@@ -1,0 +1,29 @@
+WEBVTT
+
+1
+00:00:00.500 --> 00:00:02.839
+Buddha WM: planning as completion.
+
+2
+00:00:03.450 --> 00:00:06.018
+Mask any part, and one transformer fills it in.
+
+3
+00:00:06.850 --> 00:00:10.231
+In Mutual Phase attention, actions set the phase between states.
+
+4
+00:00:10.781 --> 00:00:15.525
+Bridge the current frame and the goal, verify each plan by forward replay, then act.
+
+5
+00:00:17.281 --> 00:00:20.697
+8× lower rank than LeWM, yet better control.
+
+6
+00:00:21.247 --> 00:00:24.774
+And 90.8% mean success, ahead of every baseline.
+
+7
+00:00:25.374 --> 00:00:28.783
+No state stands alone: states and actions arise together.

@@ -44,6 +44,20 @@ Visual world models often assume a <em>Platonic</em> premise: recovering an acti
   </div>
 </div>
 
+<!-- 30-second Video Overview -->
+<div class="bwm-player" style="margin-top:2.2rem">
+  <div class="bwm-row">
+    <h4 style="margin:0">30-Second Video Overview</h4>
+    <span class="mono" style="font-size:.78rem;color:var(--bwm-muted)">1080p · Audio &amp; Captions</span>
+  </div>
+  <div style="margin-top:12px">
+    <video controls playsinline preload="metadata" poster="{{ '/images/BuddhaWM/videos/buddhawm_explainer_poster.jpg' | relative_url }}" style="width:100%;min-width:0;aspect-ratio:16/9;display:block;border-radius:6px;background:#fff" aria-label="30-second overview video of Buddha WM">
+      <source src="{{ '/images/BuddhaWM/videos/buddhawm_explainer_30s.mp4' | relative_url }}" type="video/mp4">
+      <track kind="captions" src="{{ '/images/BuddhaWM/videos/buddhawm_explainer_30s.vtt' | relative_url }}" srclang="en" label="English">
+    </video>
+  </div>
+</div>
+
 # Motivation
 
 <div class="bwm-question">
