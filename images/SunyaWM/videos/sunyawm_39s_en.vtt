@@ -1,0 +1,45 @@
+WEBVTT
+
+1
+00:00:00.350 --> 00:00:01.780
+How should a robot plan?
+
+2
+00:00:01.930 --> 00:00:05.740
+A Platonic model encodes the state, then searches for actions.
+
+3
+00:00:05.870 --> 00:00:08.310
+Sunya infers states and actions together.
+
+4
+00:00:08.480 --> 00:00:11.430
+We pair each visual state token with an action block.
+
+5
+00:00:11.600 --> 00:00:15.100
+One bidirectional transformer learns from four masks.
+
+6
+00:00:15.300 --> 00:00:18.460
+Actions shift the phase of attention between states.
+
+7
+00:00:18.650 --> 00:00:22.960
+Fix the start and the goal, and the model generates both states and actions.
+
+8
+00:00:23.040 --> 00:00:27.310
+Hide the goal, and the same model replays each plan to see which gets closest.
+
+9
+00:00:27.570 --> 00:00:30.550
+Sunya passes through a doorway, matches a button pattern,
+
+10
+00:00:30.550 --> 00:00:32.710
+and puts a mug in a drawer.
+
+11
+00:00:35.430 --> 00:00:38.620
+In Sunya, states and actions arise together.
