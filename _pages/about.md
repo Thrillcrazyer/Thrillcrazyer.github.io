@@ -32,6 +32,7 @@ I'm a Master's student at [BAELAB](https://pnubaelab.github.io/), Graduate Schoo
 - **LLM** : Process Mining with LLM, RLVR , Agent system
 
 # 🔥 News
+- *2026.12*: &nbsp;🎉🎉 A new arXiv paper was published: `SunyaWM: Dissolving Platonic Forms into Co-Arising State-Action Flow` [Paper](https://arxiv.org/abs/2612.38982) | [Project Page](https://thrillcrazyer.github.io/SunyaWM) | [Code](https://github.com/Thrillcrazyer/SunyaWM)
 - *2026.05*: &nbsp;🎉🎉 `Design and Implementation of an LLM-Based Maritime Risk Scenario Generation System for Vessel Traffic Services` was accepted at [IEEE Case 2026](https://2026.ieeecase.org/).
 - *2026.05*: &nbsp;🎉🎉 A new arXiv paper was published: `LoopUS: Recasting Pretrained LLMs into Looped Latent Refinement Models` [Paper](https://arxiv.org/abs/2605.11011)
 - *2025.12*: &nbsp;🎉🎉 `JustDense: Just using Dense instead of Sequence Mixer for Time Series Analysis` was accepted as a Regular Paper at [IEEE BigData 2025](https://conferences.cis.um.edu.mo/ieeebigdata2025/detailed_program.html).
@@ -39,6 +40,17 @@ I'm a Master's student at [BAELAB](https://pnubaelab.github.io/), Graduate Schoo
 
 # 📝 Publications 
 <sup>*</sup> indicates first author.
+
+<div class='paper-box'><div class='paper-box-image'><div class="badge">arXiv</div><img src='/images/SunyaWM/concepts.png' alt="sym" width="100%"></div>
+<div class='paper-box-text' markdown="1">
+
+[**SunyaWM: Dissolving Platonic Forms into Co-Arising State-Action Flow**](https://arxiv.org/abs/2612.38982)
+
+<span style="color:#645495">**Taekhyun Park**</span><sup>*</sup>, Minseop Kim, Sunghyun Sim and Hyerim Bae
+
+Preprint, arXiv, [Project Page](https://thrillcrazyer.github.io/SunyaWM), [Code](https://github.com/Thrillcrazyer/SunyaWM)
+</div>
+</div>
 
 <div class='paper-box'><div class='paper-box-image'><div class="badge">arXiv</div><img src='/images/Trie.png' alt="sym" width="100%"></div>
 <div class='paper-box-text' markdown="1">

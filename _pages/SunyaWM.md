@@ -5,10 +5,10 @@ permalink: /SunyaWM
 redirect_from: /BuddhaWM
 show_in_blog: true
 description: "SunyaWM is an end-to-end relational world-action model that plans by bidirectional completion instead of search."
-title: "SunyaWM: From Platonic Essence to Dependent Origination in World-Action Models"
+title: "SunyaWM: Dissolving Platonic Forms into Co-Arising State-Action Flow"
 authors: "Taekhyun Park<sup>1</sup>, Minseop Kim<sup>2</sup>, Sunghyun Sim<sup>3</sup> and Hyerim Bae<sup>2†</sup>"
 affiliations: "<sup>1</sup>Department of Data Science, The Graduate School of Data Science, Pusan National University, Busan, Republic of Korea<br><sup>2</sup>Department of Industrial Engineering, Pusan National University, Busan, Republic of Korea<br><sup>3</sup>Department of AI Convergence Engineering, Changwon National University, Changwon, Republic of Korea<br><sup>†</sup>Corresponding author"
-# paper: https://arxiv.org/abs/XXXX.XXXXX
+paper: https://arxiv.org/abs/2612.38982
 code: https://github.com/Thrillcrazyer/SunyaWM
 huggingface: https://huggingface.co/collections/Thrillcrazyer/buddhawm-6b0ac44439c9b588b117a31e
 ---
@@ -352,11 +352,14 @@ Visual world models often assume a <em>Platonic</em> premise: recovering an acti
 
 <div class="bwm-bib">
 <button type="button" id="bwm-copy">Copy</button>
-<pre id="bwm-bibtex">@article{park2026sunyawm,
-  title   = {SunyaWM: From Platonic Essence to Dependent Origination
-             in World-Action Models},
-  author  = {Park, Taekhyun and Kim, Minseop and Sim, Sunghyun and Bae, Hyerim},
-  year    = {2026}
+<pre id="bwm-bibtex">@misc{park2026sunyawm,
+  title         = {SunyaWM: Dissolving Platonic Forms into Co-Arising State-Action Flow},
+  author        = {Park, Taekhyun and Kim, Minseop and Sim, Sunghyun and Bae, Hyerim},
+  year          = {2026},
+  eprint        = {2612.38982},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2612.38982}
 }</pre>
 </div>
 
