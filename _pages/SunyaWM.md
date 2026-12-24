@@ -10,7 +10,7 @@ authors: "Taekhyun Park<sup>1</sup>, Minseop Kim<sup>2</sup>, Sunghyun Sim<sup>3
 affiliations: "<sup>1</sup>Department of Data Science, The Graduate School of Data Science, Pusan National University, Busan, Republic of Korea<br><sup>2</sup>Department of Industrial Engineering, Pusan National University, Busan, Republic of Korea<br><sup>3</sup>Department of AI Convergence Engineering, Changwon National University, Changwon, Republic of Korea<br><sup>†</sup>Corresponding author"
 paper: https://arxiv.org/abs/2612.38982
 code: https://github.com/Thrillcrazyer/SunyaWM
-huggingface: https://huggingface.co/collections/Thrillcrazyer/buddhawm-6b0ac44439c9b588b117a31e
+huggingface: https://huggingface.co/Thrillcrazyer/SunyaWM
 ---
 
 <link rel="stylesheet" href="{{ '/assets/css/sunyawm.css' | relative_url }}">
