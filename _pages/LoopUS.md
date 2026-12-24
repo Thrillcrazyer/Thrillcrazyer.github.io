@@ -2,8 +2,8 @@
 layout: project_page
 permalink: /LoopUS
 show_in_blog: true
+date: 2026-05-13 00:00:00 +0900
 description: "LoopUS converts pretrained LLMs into looped latent refinement models for efficient reasoning."
-show_in_blog: true
 title: "LoopUS: Recasting Pretrained LLMs into Looped Latent Refinement Models"
 authors: "Taekhyun Park<sup>1</sup>, Yongjae Lee<sup>2</sup>, Dohee Kim<sup>3</sup> and Hyerim Bae<sup>2†</sup>"
 affiliations: "<sup>1</sup>Department of Data Science, Pusan National University, Busan, South Korea, <br><sup>2</sup>Department of Industrial Engineering, Pusan National University, Busan, South Korea, <br><sup>3</sup> Department of of AI Convergence Engineering, 

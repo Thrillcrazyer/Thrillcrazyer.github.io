@@ -4,6 +4,7 @@ custom_project_assets: true
 permalink: /SunyaWM
 redirect_from: /BuddhaWM
 show_in_blog: true
+date: 2026-12-24 00:00:00 +0900
 description: "SunyaWM is an end-to-end relational world-action model that plans by bidirectional completion instead of search."
 title: "SunyaWM: Dissolving Platonic Forms into Co-Arising State-Action Flow"
 authors: "Taekhyun Park<sup>1</sup>, Minseop Kim<sup>2</sup>, Sunghyun Sim<sup>3</sup> and Hyerim Bae<sup>2†</sup>"

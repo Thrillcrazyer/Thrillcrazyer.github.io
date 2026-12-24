@@ -1,4 +1,5 @@
 - title: "LA-RCS: LLM-Agent Based Robot Control System"
   url: "https://la-rcs.github.io/"
+  date: 2024-01-01 00:00:00 +0900
   description: "A dual-agent robot control system that interprets natural language requests, plans tasks, and adapts to changes in its environment."
   external: true
